@@ -677,7 +677,7 @@ export class CycleStore implements ICycleStore {
     cycleId: string,
     options?: { set_in_progress?: boolean }
   ): Promise<ICycle> => {
-    const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+    const today = this.getProjectToday(projectId);
     const payload: any = { start_date: today };
     if (options?.set_in_progress) {
       payload.set_in_progress = true;
@@ -701,7 +701,7 @@ export class CycleStore implements ICycleStore {
     cycleId: string,
     options?: { mark_completed?: boolean }
   ): Promise<ICycle> => {
-    const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+    const today = this.getProjectToday(projectId);
     const payload: any = {
       end_date: today,
       manually_completed: true,
@@ -712,6 +712,17 @@ export class CycleStore implements ICycleStore {
     const res = await this.updateCycleDetails(workspaceSlug, projectId, cycleId, payload);
     if (options?.mark_completed) this.refetchOpenCycleIssues(workspaceSlug, projectId, cycleId);
     return res;
+  };
+
+  /**
+   * @description Orca Custom: Today's date in the project's timezone, which is how the API reads cycle dates.
+   * @param projectId
+   * @returns the date as YYYY-MM-DD
+   */
+  private getProjectToday = (projectId: string): string => {
+    const timeZone = this.rootStore.projectRoot.project.getProjectById(projectId)?.timezone || "UTC";
+    // The "en-CA" format is YYYY-MM-DD.
+    return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
   };
 
   /**
