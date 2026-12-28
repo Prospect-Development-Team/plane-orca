@@ -23,7 +23,7 @@ Coolify's own volume archives work too, if the app was stopped when they were ma
 ```bash
 docker volume create orca-copy
 docker run --rm -i -v orca-copy:/pg alpine:3 tar -C /pg -xzf - < volume-...-pgdata-....tar.gz
-docker run -d --name orca-copy --network none -v orca-copy:/var/lib/postgresql/data postgres:15.7-alpine
+docker run -d --name orca-copy --network none -v orca-copy:/var/lib/postgresql/data postgres:15.20-alpine
 mkdir backup && docker exec orca-copy pg_dump -U <user> -d plane -Fc --no-owner --no-privileges > backup/database.dump
 cp volume-...-uploads-....tar.gz backup/uploads.tar.gz
 (cd backup && sha256sum database.dump uploads.tar.gz > SHA256SUMS)

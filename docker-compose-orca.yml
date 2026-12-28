@@ -107,7 +107,6 @@ services:
     restart: always
     # Lets running jobs finish when a deploy stops the worker.
     stop_grace_period: 30s
-    x-exclude_from_hc: true
     # Two processes fit the memory limit below; the default is one per CPU core,
     # which goes over it on larger servers and restarts the worker in a loop.
     command:
@@ -137,6 +136,13 @@ services:
       - plane-db
       - plane-redis
       - plane-mq
+    healthcheck:
+      # Connected to RabbitMQ (port 5672, written as 1628). Without a check Coolify shows the health as unknown.
+      test: ["CMD", "grep", "-qsE", ":1628 01", "/proc/net/tcp", "/proc/net/tcp6"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
     deploy:
       resources:
         limits:
@@ -147,7 +153,6 @@ services:
     image: ghcr.io/prospect-development-team/plane-orca/api:${TAG:-latest}
     pull_policy: always
     restart: always
-    x-exclude_from_hc: true
     command: ./bin/docker-entrypoint-beat.sh
     environment:
       - SECRET_KEY=${SERVICE_HEX_64_DJANGO}
@@ -170,6 +175,13 @@ services:
       - plane-db
       - plane-redis
       - plane-mq
+    healthcheck:
+      # The scheduler runs, instead of still waiting for the migrations.
+      test: ["CMD", "grep", "-q", "bin/celery", "/proc/1/cmdline"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
     deploy:
       resources:
         limits:
@@ -179,8 +191,9 @@ services:
     container_name: plane-migrator
     image: ghcr.io/prospect-development-team/plane-orca/api:${TAG:-latest}
     pull_policy: always
-    restart: on-failure:3
-    x-exclude_from_hc: true
+    # Must stay "no": Coolify then ignores that this container has finished. With any other value it
+    # reports the whole app as degraded.
+    restart: "no"
     command: ./bin/docker-entrypoint-migrator.sh
     environment:
       - SECRET_KEY=${SERVICE_HEX_64_DJANGO}
@@ -228,7 +241,7 @@ services:
 
   plane-db:
     container_name: plane-db
-    image: postgres:15.7-alpine
+    image: postgres:15.20-alpine
     restart: always
     # Time to write everything to disk before a deploy stops it.
     stop_grace_period: 60s
@@ -253,7 +266,7 @@ services:
 
   plane-redis:
     container_name: plane-redis
-    image: valkey/valkey:7.2.11-alpine
+    image: valkey/valkey:7.2.17-alpine
     restart: always
     volumes:
       - redisdata:/data
@@ -270,7 +283,7 @@ services:
 
   plane-mq:
     container_name: plane-mq
-    image: rabbitmq:3.13.6-management-alpine
+    image: rabbitmq:3.13.7-management-alpine
     # RabbitMQ stores its queues under the host name. Without a fixed one every deploy starts with an empty
     # queue, loses the waiting jobs and leaves the old folder behind.
     hostname: plane-mq
