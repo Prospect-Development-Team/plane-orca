@@ -294,6 +294,19 @@ class IssueCreateSerializer(BaseSerializer):
                         )
                     )
 
+            # Nothing to repeat: fall back to the project's default assignee, if it is a valid one
+            if (
+                not last_assignee_ids
+                and default_assignee_id is not None
+                and ProjectMember.objects.filter(
+                    member_id=default_assignee_id,
+                    project_id=project_id,
+                    role__gte=15,
+                    is_active=True,
+                ).exists()
+            ):
+                last_assignee_ids = [default_assignee_id]
+
             if last_assignee_ids:
                 try:
                     IssueAssignee.objects.bulk_create(
