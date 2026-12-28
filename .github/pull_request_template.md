@@ -1,20 +1,30 @@
-<!--
-⚠️ IMPORTANT: READ THIS BEFORE CREATING YOUR PULL REQUEST
+### Description
 
-To enable automatic PR templating, follow the instructions for your target branch:
+<!-- Provide a detailed description of the changes in this PR -->
 
---------------------------------------------------------------------------------
-1. TARGET BRANCH IS "stage" (Basic Feature or Fix PR):
-   • STEP 1: Enter a descriptive title starting with your Conventional Commit prefix (e.g., "orca-feat: add workspace labels").
-   • STEP 2: Do NOT write or edit anything in this description box.
-   • STEP 3: Click "Create pull request" at the bottom.
-   • STEP 4: Wait 5 seconds. The GitHub Action will automatically load the Basic PR template. Click "Edit" on the PR description to fill out the checklist.
+### Type of Change
 
---------------------------------------------------------------------------------
-2. TARGET BRANCH IS "prod" (Release Candidate Promotion PR):
-   • STEP 1: Leave the PR title as default (the Action will automatically set it to the correct version name: "orca-release: Promote Release Candidate v1.3.X...").
-   • STEP 2: Do NOT write or edit anything in this description box.
-   • STEP 3: Click "Create pull request" at the bottom.
-   • STEP 4: Wait 5 seconds. The GitHub Action will automatically load the Release Candidate checklist. Click "Edit" on the PR description to verify and check off the QA items.
---------------------------------------------------------------------------------
--->
+<!-- Put an 'x' in the boxes that apply -->
+
+- [ ] `feat(orca):` (custom feature, integration, or sidecar)
+- [ ] `fix(orca):` (bug fix for custom code)
+- [ ] `style(orca-ui):` (branding, logo, or color change)
+- [ ] `style(orca):` (UI styling/spacing improvements)
+- [ ] `refactor(orca):` (refactoring or cleanup)
+- [ ] `docs(orca):` (documentation update)
+- [ ] `chore(orca):` (development setup or dependencies)
+
+### Screenshots and Media (if applicable)
+
+<!-- Add screenshots/recordings to showcase the changes (before/after) -->
+
+### Verification & Testing
+
+<!-- Describe the manual tests or automated runs done to verify this change -->
+
+- [ ] Looked at in a local preview (`tools/preview`), if it changes what users see.
+- [ ] Local linting and formatting checked (`pnpm check`).
+
+### References
+
+<!-- Link related issues or documentation -->

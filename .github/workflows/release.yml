@@ -1,46 +1,38 @@
 # =============================================================================
-# Production CI/CD: Release, Build & Deploy (Plane Orca)
+# Release: version, build and deploy production (Plane Orca)
 # =============================================================================
 #
-# When: Push to the "prod" branch (or manual trigger via workflow_dispatch).
-# Where: Runs on GitHub Actions runners (ubuntu-latest).
+# When: every push to "main", or by hand for a version that is already released.
 #
 # What happens:
-#   • 1. Release Please Job:
-#        Runs googleapis/release-please-action.
-#        Evaluates Conventional Commits (feat(orca):, fix(orca):, chore(orca):).
-#        Automatically creates/updates Release PRs or tags releases on merge.
-#   • 2a. Sync Job (Parallel with Build & Push):
-#        Merges released "prod" branch commits back into "stage" immediately with [skip ci].
-#   • 2b. Build & Push Production Images (Parallel with Sync):
-#        Builds the 6 application services in parallel via matrix (web, api, space, admin, live, proxy)
-#        directly from the release commit on "prod" and pushes to GHCR (:latest, :vX.Y.Z, :X.Y.Z).
-#   • 3a. Release Notes Job:
-#        Appends official container artifact tags and pull commands to the GitHub Release.
-#   • 3b. Deploy Production Job:
-#        Triggers Coolify Primary Production deployment via API and polls status.
-#        Writes single unified job summary with deployment status, Docker tags, commit links, and pull command.
+#   1. Release Please keeps one release PR open that collects everything merged into
+#      "main" since the last release. Nothing is deployed until that PR is merged.
+#   2. Merging the release PR tags the version. The six images are then built from that
+#      tag and pushed to GHCR (:latest, :vX.Y.Z, :X.Y.Z).
+#   3. Coolify deploys production, and the image names are added to the GitHub release.
 #
-# What you need in GitHub Secrets:
-#   • COOLIFY_DEPLOY_URL - Full production deploy URL with uuid parameter.
-#   • COOLIFY_API_TOKEN  - Authorization bearer token for your Coolify API.
-#   • RELEASE_PLEASE_TOKEN (optional) - PAT with repo scope (falls back to GITHUB_TOKEN).
+# By hand (Actions > Release > Run workflow): enter a released version, such as v1.6.0, to
+# build and deploy it again. That does not undo database migrations.
 #
-# Environment Configuration:
-#   • Targets the GitHub Environment named "prod" to resolve secrets.
-#
+# Secrets:
+#   - COOLIFY_DEPLOY_URL, COOLIFY_API_TOKEN: in the GitHub environment "prod".
+#   - RELEASE_PLEASE_TOKEN (optional): lets checks run on the release PR.
 # =============================================================================
 
-name: Production CI/CD
+name: Release
 
 on:
   push:
     branches:
-      - prod
+      - main
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Released version to build and deploy again, e.g. v1.6.0"
+        required: true
 
 concurrency:
-  group: prod-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -78,12 +70,13 @@ jobs:
 
       - name: Run Release Please
         id: release
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@v4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
-          target-branch: prod
+          target-branch: main
 
       - name: Assign User to Generated Release PR
         if: ${{ steps.release.outputs.pr }}
@@ -102,52 +95,21 @@ jobs:
 
       - name: Extract Release Version & Image Name
         id: vars
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION="${INPUT_VERSION:-$(node -p "require('./package.json').version")}"
           CLEAN_VER="${VERSION#v}"
+          if [ -n "$INPUT_VERSION" ] && ! git rev-parse -q --verify "refs/tags/v${CLEAN_VER}" >/dev/null; then
+            echo "::error::v${CLEAN_VER} is not a released version."
+            exit 1
+          fi
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "clean_version=${CLEAN_VER}" >> $GITHUB_OUTPUT
           echo "image_name=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
   # ---------------------------------------------------------------------------
-  # 2a. Sync prod branch into stage (Runs immediately in parallel with image build)
-  # ---------------------------------------------------------------------------
-  sync:
-    name: Sync prod into stage
-    needs: [release-please]
-    if: (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch') && success()
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-        with:
-          ref: stage
-          fetch-depth: 0
-
-      - name: Configure Git Credentials
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Sync prod branch into stage
-        run: |
-          git fetch origin prod:prod || true
-          COMMIT_MSG="orca-chore: sync prod back to stage [skip ci]"
-
-          if git merge prod --ff-only; then
-            echo "Fast-forwarded stage to prod cleanly (0 merge commits)."
-          else
-            echo "Stage has local commits ahead of prod. Performing standard merge..."
-            git merge prod -m "$COMMIT_MSG" --no-ff
-          fi
-
-          git push origin stage
-
-  # ---------------------------------------------------------------------------
-  # 2b. Build & Push Production Images (Parallel with Sync)
+  # 2. Build & Push Production Images
   # ---------------------------------------------------------------------------
   build-push:
     name: Build & Push ${{ matrix.service }}
@@ -180,8 +142,10 @@ jobs:
             context: ./apps/proxy
             file: ./apps/proxy/Dockerfile.ce
     steps:
-      - name: Checkout Code
+      - name: Checkout the released version
         uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release-please.outputs.clean_version }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -192,13 +156,6 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
-
-      - name: Pre-build Runner Hygiene Cleanup
-        run: |
-          echo "Running pre-build Docker cleanup..."
-          docker container prune -f
-          docker image prune -a -f --filter "until=24h"
-          docker builder prune -a -f --filter "until=24h"
 
       - name: Build and Push ${{ matrix.service }}
         uses: docker/build-push-action@v7
@@ -215,14 +172,6 @@ jobs:
             APP_VERSION=v${{ needs.release-please.outputs.clean_version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      - name: Post-build Runner Hygiene Cleanup
-        if: always()
-        run: |
-          echo "Running post-build Docker cleanup..."
-          docker container prune -f
-          docker image prune -f
-          docker builder prune -f
 
   # ---------------------------------------------------------------------------
   # 3a. Update Release Notes
