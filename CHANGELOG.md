@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/Prospect-Development-Team/plane-orca/compare/v1.6.1...v1.6.2) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **orca:** let the health check reach the space service under Coolify ([#45](https://github.com/Prospect-Development-Team/plane-orca/issues/45)) ([48cfc07](https://github.com/Prospect-Development-Team/plane-orca/commit/48cfc07f367b96968a790e7b4aa62e7411ca557a))
+
 ## [1.6.1](https://github.com/Prospect-Development-Team/plane-orca/compare/v1.6.0...v1.6.1) (2026-12-28)
 
 
