@@ -58,7 +58,7 @@ Coolify generates the keys, passwords and the public address itself (the `SERVIC
 New versions of Plane are merged by hand. [FORK.md](./FORK.md) has the details, and lists everything this fork changes.
 
 - **Development Rules**: Please read and follow [FORK.md](./FORK.md) and [AGENTS.md](./AGENTS.md) closely.
-  - Use the conventional commit format: `feat(orca):`, `fix(orca):`, `style(orca-ui):`, `style(orca):`, `docs(orca):`, `chore(orca):`, or `refactor(orca):`.
+  - Title commits and pull requests as `type(orca): summary`; the type decides the next version ([FORK.md](./FORK.md), section 4).
   - Do not edit database migration files or drop core tables directly.
   - All files must adhere to standard monorepo styling rules and preserve existing license headers.
 

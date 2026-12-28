@@ -1,0 +1,49 @@
+# =============================================================================
+# PR title: decides the next version, so it has to be right (Plane Orca)
+# =============================================================================
+#
+# A squashed pull request takes its title as commit message, and Release Please reads the
+# version and the changelog from it. The rules are in FORK.md, section 4.
+#
+# Uses pull_request_target so that it also works for forks. It never checks out or runs
+# code of the pull request.
+# =============================================================================
+
+name: PR title
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ github.event.pull_request.title }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+        run: |
+          types='feat|fix|perf|refactor|style|docs|test|build|ci|chore|revert'
+          if ! printf '%s' "$TITLE" | grep -qE "^($types)\([a-z0-9-]+\)!?: [a-z].*[^.]$"; then
+            echo "::error::Write the title as 'type(scope): summary', e.g. 'fix(orca): keep the filter after a reload'. Types: ${types//|/, }. The summary starts in lower case and has no full stop. See FORK.md, section 4."
+            exit 1
+          fi
+          # These types release a new version, so they must change what runs in production.
+          if printf '%s' "$TITLE" | grep -qE '^(feat|fix|perf|style)\('; then
+            files=$(gh api --paginate "$FILES_URL" --jq '.[].filename')
+            if ! printf '%s\n' "$files" | grep -vE '(^|/)(tests?|__tests__)/|\.test\.tsx?$|\.md$' | grep -qE '^(apps/|packages/|docker-compose-orca\.yml$|package\.json$|pnpm-lock\.yaml$)'; then
+              echo "::error::This changes nothing in the running app, so it should not release a version. Use ci, docs, test, build, refactor or chore instead of feat, fix, perf or style. See FORK.md, section 4."
+              exit 1
+            fi
+          fi

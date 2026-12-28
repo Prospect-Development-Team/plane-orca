@@ -44,14 +44,7 @@ All changes must follow the upstream compatibility model detailed in [FORK.md](.
 - **Database Schema**: Do not modify core database tables. Prefer storing metadata in JSON fields or creating a separate relational sidecar model (as `ProjectCustomSettings` does) to avoid migration conflicts.
 - **Custom API Routes**: Register custom endpoints in `apps/api/plane/app/urls/orca.py` under the `orca/` prefix rather than modifying standard Plane route registries directly.
 - **Versioning**: Release Please sets the version, tag and changelog of the fork (`package.json`, `v1.6.0`); never tag by hand. The Plane version the fork is on is named in section 1 of FORK.md (`package.json` files can lag behind upstream's tag).
-- **Commit Prefixes**: Use standard Conventional Commit prefixes with `orca` scoping to enable accurate release-please version bumping and changelog grouping:
-  - `feat(orca): [short description]` — Custom features, integrations, or sidecars. (Minor bump)
-  - `fix(orca): [short description]` — Bug fixes for custom code. (Patch bump)
-  - `style(orca-ui): [short description]` — Branding, logo, or color changes.
-  - `style(orca): [short description]` — Custom UI spacing or style improvements.
-  - `docs(orca): [short description]` — Documentation updates.
-  - `chore(orca): [short description]` — Development setup and dependency management.
-  - `refactor(orca): [short description]` — Code refactoring or cleanup.
+- **Commit and PR titles**: Conventional Commits with the `orca` scope, `type(orca): summary`. The type decides the next version, so choose it by what changes for the users: `feat` only when they can do something new, `fix` only when the running app was wrong. Workflows, tools and docs are `ci`, `chore` and `docs`. The full table is in [FORK.md](./FORK.md), section 4, step 1; `pr-title.yml` checks it.
 - **Atomic Commits**: Keep edits small and write semantic, isolated commits to make merging upstream updates easier.
 
 ## Token Efficiency & Command Guidelines
