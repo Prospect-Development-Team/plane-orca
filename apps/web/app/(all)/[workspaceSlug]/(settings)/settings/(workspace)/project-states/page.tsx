@@ -10,8 +10,10 @@ import { useParams } from "react-router";
 // components
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
-import { ToggleSwitch, AlertModalCore } from "@plane/ui";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsHeading } from "@/components/settings/heading";
+import { Switch } from "@makeplane/propel/components/switch";
+import { ConfirmDialog } from "@plane/blocks/dialog";
+import { setToast } from "@plane/blocks/toast";
 import { GroupList } from "@/components/project-states";
 // hooks
 import { useCustomProjectState } from "@/hooks/store/use-custom-project-state";
@@ -46,13 +48,13 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
         is_enabled: nextValue,
       });
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: `Project States feature ${nextValue ? "enabled" : "disabled"} successfully.`,
       });
     } catch (_e) {
       setToast({
-        type: TOAST_TYPE.ERROR,
+        type: "error",
         title: "Error",
         message: "Failed to update project state settings.",
       });
@@ -107,7 +109,7 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
           default: data.default || false,
         });
         setToast({
-          type: TOAST_TYPE.SUCCESS,
+          type: "success",
           title: "Success",
           message: "State created successfully.",
         });
@@ -134,7 +136,7 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
           default: data.default || false,
         });
         setToast({
-          type: TOAST_TYPE.SUCCESS,
+          type: "success",
           title: "Success",
           message: "State updated successfully.",
         });
@@ -155,7 +157,7 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
         if (!workspaceSlug) throw new Error("Workspace slug is required");
         await store.deleteState(workspaceSlug, stateId);
         setToast({
-          type: TOAST_TYPE.SUCCESS,
+          type: "success",
           title: "Success",
           message: "State deleted successfully.",
         });
@@ -164,7 +166,7 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
         if (!workspaceSlug) throw new Error("Workspace slug is required");
         await store.updateState(workspaceSlug, stateId, { default: true });
         setToast({
-          type: TOAST_TYPE.SUCCESS,
+          type: "success",
           title: "Success",
           message: "Default state updated successfully.",
         });
@@ -182,7 +184,7 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
   if (isLoading) {
     return (
       <SettingsContentWrapper header={<ProjectStatesWorkspaceSettingsHeader />}>
-        <div className="text-custom-text-300 flex h-full w-full items-center justify-center py-20">
+        <div className="flex h-full w-full items-center justify-center py-20 text-body-xs-regular text-tertiary">
           Loading settings...
         </div>
       </SettingsContentWrapper>
@@ -193,35 +195,36 @@ const ProjectStatesPage = observer(function ProjectStatesPage() {
     <SettingsContentWrapper header={<ProjectStatesWorkspaceSettingsHeader />}>
       <PageHead title="Workspace Project States" />
       <div className="flex max-w-4xl flex-col gap-6 p-6">
-        <div className="flex items-center justify-between border-b border-subtle pb-6">
-          <div>
-            <h3 className="text-xl text-custom-text-100 font-medium">Project States</h3>
-            <p className="text-sm text-custom-text-300">
-              Enable project states to classify and track project lifecycles consistently across the workspace.
-            </p>
-          </div>
-          <ToggleSwitch value={store.settings?.is_enabled || false} onChange={handleToggle} size="lg" />
-        </div>
+        <SettingsHeading
+          className="border-b border-subtle pb-6"
+          title="Project States"
+          description="Enable project states to classify and track project lifecycles consistently across the workspace."
+          control={
+            <Switch
+              size="md"
+              checked={store.settings?.is_enabled || false}
+              onCheckedChange={handleToggle}
+              aria-label="Project States"
+            />
+          }
+        />
 
         {store.settings?.is_enabled && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-lg text-custom-text-200 font-medium font-semibold">Workspace Project States</h4>
-            </div>
+            <SettingsHeading title="Workspace Project States" variant="h5" />
 
             <div className="mt-2">
               <GroupList
                 groupedStates={groupedStates}
                 stateOperationsCallbacks={stateOperationsCallbacks}
                 isEditable={true}
-                shouldTrackEvents={false}
               />
             </div>
           </div>
         )}
       </div>
       {isConfirmationModalOpen && (
-        <AlertModalCore
+        <ConfirmDialog
           isOpen={isConfirmationModalOpen}
           handleClose={() => setIsConfirmationModalOpen(false)}
           handleSubmit={handleConfirmToggle}

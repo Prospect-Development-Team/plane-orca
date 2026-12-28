@@ -19,8 +19,12 @@ from plane.app.permissions import (
     ProjectEntityPermission,
 )
 from plane.db.models import (
+    Cycle,
     Project,
+    ProjectMember,
     Issue,
+    Label,
+    Module,
     IssueLabel,
     IssueAssignee,
     IssueSubscriber,
@@ -40,6 +44,16 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
     permission_classes = [
         ProjectEntityPermission,
     ]
+
+    @staticmethod
+    def allowed_ids(queryset, ids, field="id"):
+        """
+        Returns the requested ids that `queryset` holds, as strings in the requested order.
+        """
+        if not ids:
+            return []
+        found = {str(value) for value in queryset.filter(**{f"{field}__in": ids}).values_list(field, flat=True)}
+        return [str(value) for value in ids if str(value) in found]
 
     def post(self, request, slug, project_id):
         """
@@ -94,6 +108,30 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+        # Only this project's own state, cycle, modules, labels and members can be set. An unknown state or
+        # cycle is refused; unknown list entries are left out, as when a single work item is edited.
+        state_obj = None
+        if properties.get("state_id"):
+            state_obj = State.objects.filter(pk=properties["state_id"], project_id=project_id).first()
+            if state_obj is None:
+                return Response({"error": "State is not valid for this project"}, status=status.HTTP_400_BAD_REQUEST)
+        if (
+            properties.get("cycle_id")
+            and not Cycle.objects.filter(
+                pk=properties["cycle_id"], project_id=project_id, archived_at__isnull=True
+            ).exists()
+        ):
+            return Response({"error": "Cycle is not valid for this project"}, status=status.HTTP_400_BAD_REQUEST)
+        module_ids = self.allowed_ids(
+            Module.objects.filter(project_id=project_id, archived_at__isnull=True), properties.get("module_ids")
+        )
+        label_ids = self.allowed_ids(Label.objects.filter(project_id=project_id), properties.get("label_ids"))
+        assignee_ids = self.allowed_ids(
+            ProjectMember.objects.filter(project_id=project_id, role__gte=15, is_active=True),
+            properties.get("assignee_ids"),
+            field="member_id",
+        )
+
         for issue in issues:
             # Priority
             if properties.get("priority", False):
@@ -132,27 +170,21 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
                     ).delete()
 
             # State
-            if properties.get("state_id", False):
-                try:
-                    state_obj = State.objects.get(pk=properties.get("state_id"), project_id=project_id)
-                    bulk_issue_activities.append(
-                        {
-                            "type": "issue.activity.updated",
-                            "requested_data": json.dumps(
-                                {"state": properties.get("state")}
-                            ),
-                            "current_instance": json.dumps(
-                                {"state": str(issue.state_id)}
-                            ),
-                            "issue_id": str(issue.id),
-                            "actor_id": str(request.user.id),
-                            "project_id": str(project_id),
-                            "epoch": epoch,
-                        }
-                    )
-                    issue.state = state_obj
-                except State.DoesNotExist:
-                    pass
+            if state_obj is not None:
+                bulk_issue_activities.append(
+                    {
+                        "type": "issue.activity.updated",
+                        "requested_data": json.dumps({"state_id": str(state_obj.id)}),
+                        "current_instance": json.dumps(
+                            {"state_id": str(issue.state_id) if issue.state_id else None}
+                        ),
+                        "issue_id": str(issue.id),
+                        "actor_id": str(request.user.id),
+                        "project_id": str(project_id),
+                        "epoch": epoch,
+                    }
+                )
+                issue.state = state_obj
 
             # Start date
             if "start_date" in properties:
@@ -243,7 +275,6 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
 
             # Modules
             if "module_ids" in properties:
-                module_ids = properties.get("module_ids", [])
                 ModuleIssue.objects.filter(
                     issue=issue,
                     project_id=project_id,
@@ -270,7 +301,6 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
 
             # Labels
             if "label_ids" in properties:
-                label_ids = properties.get("label_ids", [])
                 IssueLabel.objects.filter(
                     issue=issue,
                     project_id=project_id,
@@ -317,7 +347,6 @@ class BulkIssueOperationsEndpoint(BaseAPIView):
 
             # Assignees
             if "assignee_ids" in properties:
-                assignee_ids = properties.get("assignee_ids", [])
                 IssueAssignee.objects.filter(
                     issue=issue,
                     project_id=project_id,

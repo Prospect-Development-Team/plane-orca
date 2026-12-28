@@ -14,8 +14,10 @@ import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-sc
 // plane imports
 import { PageHead } from "@/components/core/page-title";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
-import { ToggleSwitch, AlertModalCore } from "@plane/ui";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { SettingsHeading } from "@/components/settings/heading";
+import { Switch } from "@makeplane/propel/components/switch";
+import { ConfirmDialog } from "@plane/blocks/dialog";
+import { setToast } from "@plane/blocks/toast";
 import { ProjectSettingsLabelList } from "@/components/labels";
 import { useTranslation } from "@plane/i18n";
 
@@ -69,13 +71,13 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
         is_enabled: nextValue,
       });
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: `Project Labels feature ${nextValue ? "enabled" : "disabled"} successfully.`,
       });
     } catch (_e) {
       setToast({
-        type: TOAST_TYPE.ERROR,
+        type: "error",
         title: "Error",
         message: "Failed to update project label settings.",
       });
@@ -88,7 +90,7 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
   if (isLoading) {
     return (
       <SettingsContentWrapper header={<ProjectLabelsWorkspaceSettingsHeader />}>
-        <div className="text-custom-text-300 flex h-full w-full items-center justify-center py-20">
+        <div className="flex h-full w-full items-center justify-center py-20 text-body-xs-regular text-tertiary">
           Loading settings...
         </div>
       </SettingsContentWrapper>
@@ -99,7 +101,7 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
     createLabel: async (data: any) => {
       const res = await store.createLabel(workspaceSlug!.toString(), data);
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: "Project label created successfully.",
       });
@@ -108,7 +110,7 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
     updateLabel: async (id: string, data: any) => {
       const res = await store.updateLabel(workspaceSlug!.toString(), id, data);
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: "Project label updated successfully.",
       });
@@ -120,7 +122,7 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
     if (!workspaceSlug) return;
     await store.deleteLabel(workspaceSlug.toString(), label.id);
     setToast({
-      type: TOAST_TYPE.SUCCESS,
+      type: "success",
       title: "Success",
       message: "Project label deleted successfully.",
     });
@@ -154,25 +156,31 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
         }
       />
       <div className="flex max-w-4xl flex-col gap-6 p-6">
-        <div className="flex items-center justify-between border-b border-subtle pb-6">
-          <div>
-            <h3 className="text-xl text-custom-text-100 font-medium">
-              {!t("workspace_settings.settings.project_labels.heading") ||
-              t("workspace_settings.settings.project_labels.heading") ===
-                "workspace_settings.settings.project_labels.heading"
-                ? "Project Labels"
-                : t("workspace_settings.settings.project_labels.heading")}
-            </h3>
-            <p className="text-sm text-custom-text-300">
-              {!t("workspace_settings.settings.project_labels.description") ||
-              t("workspace_settings.settings.project_labels.description") ===
-                "workspace_settings.settings.project_labels.description"
-                ? "Create and manage workspace-level project labels for categorization and board/list grouping."
-                : t("workspace_settings.settings.project_labels.description")}
-            </p>
-          </div>
-          <ToggleSwitch value={store.settings?.is_enabled || false} onChange={handleToggle} size="lg" />
-        </div>
+        <SettingsHeading
+          className="border-b border-subtle pb-6"
+          title={
+            !t("workspace_settings.settings.project_labels.heading") ||
+            t("workspace_settings.settings.project_labels.heading") ===
+              "workspace_settings.settings.project_labels.heading"
+              ? "Project Labels"
+              : t("workspace_settings.settings.project_labels.heading")
+          }
+          description={
+            !t("workspace_settings.settings.project_labels.description") ||
+            t("workspace_settings.settings.project_labels.description") ===
+              "workspace_settings.settings.project_labels.description"
+              ? "Create and manage workspace-level project labels for categorization and board/list grouping."
+              : t("workspace_settings.settings.project_labels.description")
+          }
+          control={
+            <Switch
+              size="md"
+              checked={store.settings?.is_enabled || false}
+              onCheckedChange={handleToggle}
+              aria-label="Project Labels"
+            />
+          }
+        />
 
         {store.settings?.is_enabled && (
           <div ref={scrollableContainerRef} className="size-full">
@@ -191,7 +199,7 @@ const ProjectLabelsPage = observer(function ProjectLabelsPage() {
       </div>
 
       {isConfirmationModalOpen && (
-        <AlertModalCore
+        <ConfirmDialog
           isOpen={isConfirmationModalOpen}
           handleClose={() => setIsConfirmationModalOpen(false)}
           handleSubmit={handleConfirmToggle}

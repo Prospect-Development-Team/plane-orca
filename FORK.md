@@ -1,6 +1,6 @@
-# Fork Customization & Upstream Compatibility Guide
+# Fork Guidelines & Upstream Syncing Strategy
 
-This repository is a custom fork of **Plane (Community Edition)**, optimized for our team's workflow. To ensure that we can easily merge upstream updates from the main Plane repository with minimal merge conflicts, all developers and AI agents must adhere to the following principles.
+This repository is a [Plane CE](https://github.com/makeplane/plane) fork tailored for Prospect Development Team (PDT). To ensure that we can easily merge upstream updates from the main Plane repository with minimal merge conflicts, all developers and AI agents must adhere to the following principles.
 
 ---
 
@@ -11,22 +11,21 @@ This repository is a custom fork of **Plane (Community Edition)**, optimized for
 Instead of deleting or rewriting imports in Plane's core React files:
 
 - **Brand Icon Components**: Main branding SVG assets are compiled as React components in:
-  - `packages/propel/src/icons/brand/plane-logo.tsx` (Contains the main logo `PlaneLogo`)
-  - `packages/propel/src/icons/brand/plane-lockup.tsx`
-  - `packages/propel/src/icons/brand/plane-wordmark.tsx`
-    _Guidelines_: Do not edit the imports in core layouts. Instead, maintain overrides in a workspace-level folder (e.g., `.branding/`) and overwrite the files under `packages/propel/src/icons/brand/` as part of a `prebuild` phase.
+  - `packages/blocks/src/icons/brand/plane-logo.tsx` (Contains the main logo `PlaneLogo`)
+  - `packages/blocks/src/icons/brand/plane-lockup.tsx`
+    _Guidelines_: Do not edit the imports in core layouts. Instead, maintain overrides in a workspace-level folder (e.g., `.branding/`) and overwrite the files under `packages/blocks/src/icons/brand/` as part of a `prebuild` phase.
 - **Public Assets & Icons**: Public files and favicons are stored in:
   - `apps/web/public/plane-logos/`
   - `apps/web/public/icons/`
   - `apps/web/public/favicon/`
 - **Styling overrides**: Target default CSS rules in `apps/web/styles/` or inject custom classes.
-- **Design Cohesion**: Always reuse existing UI components (from `@plane/ui` and `@plane/propel`), layouts, utility classes, and styling themes. Avoid writing separate or ad-hoc custom designs/stylesheets that deviate from the repository's current structure.
+- **Design Cohesion**: Always reuse existing UI components (primitives from `@makeplane/propel`, composites from `@plane/blocks`), layouts, utility classes, and styling themes. Avoid writing separate or ad-hoc custom designs/stylesheets that deviate from the repository's current structure.
 
 ### B. "Wrapper" Architecture for Extra Features (The Sidecar Approach)
 
 Rather than hacking core Django APIs or Next.js layout logic:
 
-- **UI Customization**: Keep components focused in `@plane/ui` (`packages/ui`) and verify styles via Storybook on port 6006.
+- **UI Customization**: Keep shared components focused in `@plane/blocks` (`packages/blocks`) with unit tests beside them.
 - **External Sidecar Services**: Develop new logic (e.g., custom automation, notifications, AI schedulers) as separate microservices.
 - **API & Webhooks Integration**: Integrate sidecars with Plane strictly using Plane's REST APIs (handled via `apps/api/`) and Webhooks (configured in-app or via settings).
 - **Loose Coupling**: Keep `apps/api/plane` and `apps/web` as close to upstream as possible.
@@ -64,7 +63,7 @@ Modifying core database tables directly leads to catastrophic migration conflict
 
 To avoid dependency hell and package mismatches:
 
-- **Internal Packages**: Reference monorepo-internal packages using `workspace:*` (e.g., `@plane/ui`, `@plane/types`).
+- **Internal Packages**: Reference monorepo-internal packages using `workspace:*` (e.g., `@plane/blocks`, `@plane/types`).
 - **External Dependencies**: Use PNPM Catalogs syntax (`catalog:`) for shared external packages (defined in `pnpm-workspace.yaml`), ensuring all monorepo workspaces resolve to the exact same version.
 
 ### B. Formatting & Linting
