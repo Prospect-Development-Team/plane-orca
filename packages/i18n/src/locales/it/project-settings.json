@@ -329,6 +329,13 @@
       "description": "Crea e personalizza diversi tipi di elementi di lavoro con proprietà uniche"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: aggiornamento in corso…",
+        "success_title": "Funzionalità aggiornata",
+        "success": "{feature}: aggiornamento riuscito",
+        "error_title": "Errore",
+        "error": "{feature}: aggiornamento non riuscito"
+      },
       "cycles": {
         "title": "Cicli",
         "short_title": "Cicli",

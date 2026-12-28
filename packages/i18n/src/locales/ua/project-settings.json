@@ -329,6 +329,13 @@
       "description": "Створюйте та налаштовуйте різні типи робочих одиниць з унікальними властивостями"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: оновлення…",
+        "success_title": "Функцію оновлено",
+        "success": "{feature}: успішно оновлено",
+        "error_title": "Помилка",
+        "error": "{feature}: не вдалося оновити"
+      },
       "cycles": {
         "title": "Цикли",
         "short_title": "Цикли",

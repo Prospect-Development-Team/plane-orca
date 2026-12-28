@@ -329,6 +329,13 @@
       "description": "Maak en pas verschillende typen werkitems aan met unieke eigenschappen"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} bijwerken…",
+        "success_title": "Functie bijgewerkt",
+        "success": "{feature}: bijwerken gelukt",
+        "error_title": "Fout",
+        "error": "{feature}: bijwerken mislukt"
+      },
       "cycles": {
         "title": "Cycli",
         "short_title": "Cycli",

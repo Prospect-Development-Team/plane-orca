@@ -271,6 +271,11 @@
         "description": "Stavy projektů jsou funkce výhradně Plane pro sledování pokroku všech vašich projektů podle libovolné vlastnosti projektu.",
         "go_to_settings": "Přejít do nastavení"
       },
+      "project_labels": {
+        "title": "Štítky projektů",
+        "heading": "Štítky projektů",
+        "description": "Vytvářejte a spravujte štítky projektů na úrovni pracovního prostoru pro kategorizaci a seskupování na nástěnce nebo v seznamu."
+      },
       "projects": {
         "title": "Projekty",
         "description": "Správa stavů projektů, povolení štítků projektů a další konfigurace.",

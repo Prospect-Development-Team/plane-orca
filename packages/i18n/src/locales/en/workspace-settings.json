@@ -273,9 +273,8 @@
       },
       "project_labels": {
         "title": "Project labels",
-        "heading": "Project Labels",
-        "description": "Create and manage workspace-level project labels for categorization and board/list grouping.",
-        "go_to_settings": "Go to settings"
+        "heading": "Project labels",
+        "description": "Create and manage workspace-level project labels for categorization and board/list grouping."
       },
       "projects": {
         "title": "Projects",

@@ -271,6 +271,11 @@
         "description": "Stările proiectelor sunt o funcție exclusivă Plane pentru urmărirea progresului tuturor proiectelor tale după orice proprietate a proiectului.",
         "go_to_settings": "Mergi la setări"
       },
+      "project_labels": {
+        "title": "Etichete de proiect",
+        "heading": "Etichete de proiect",
+        "description": "Crearea și gestionarea etichetelor de proiect la nivelul spațiului de lucru, pentru categorizare și grupare în tablă sau listă."
+      },
       "projects": {
         "title": "Proiecte",
         "description": "Gestionează stările proiectelor, activează etichetele proiectelor și alte configurări.",

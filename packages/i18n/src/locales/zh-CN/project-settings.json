@@ -329,6 +329,13 @@
       "description": "创建和自定义具有独特属性的不同类型工作项"
     },
     "features": {
+      "toast": {
+        "loading": "正在更新{feature}…",
+        "success_title": "功能已更新",
+        "success": "{feature}更新成功",
+        "error_title": "错误",
+        "error": "{feature}更新失败"
+      },
       "cycles": {
         "title": "周期",
         "short_title": "周期",

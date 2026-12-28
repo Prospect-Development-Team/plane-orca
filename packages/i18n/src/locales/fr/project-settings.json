@@ -329,6 +329,13 @@
       "description": "Créez et personnalisez différents types d’éléments de travail avec des propriétés uniques"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} : mise à jour…",
+        "success_title": "Fonctionnalité mise à jour",
+        "success": "{feature} : mise à jour réussie",
+        "error_title": "Erreur",
+        "error": "{feature} : échec de la mise à jour"
+      },
       "cycles": {
         "title": "Cycles",
         "short_title": "Cycles",

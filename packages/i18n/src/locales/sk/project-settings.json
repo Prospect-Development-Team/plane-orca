@@ -329,6 +329,13 @@
       "description": "Vytvárajte a prispôsobujte rôzne typy pracovných položiek s jedinečnými vlastnosťami"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: aktualizácia…",
+        "success_title": "Funkcia aktualizovaná",
+        "success": "{feature}: úspešne aktualizované",
+        "error_title": "Chyba",
+        "error": "{feature}: aktualizácia zlyhala"
+      },
       "cycles": {
         "title": "Cykly",
         "short_title": "Cykly",

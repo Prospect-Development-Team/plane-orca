@@ -271,6 +271,11 @@
         "description": "Projectstatussen is een functie die alleen in Plane beschikbaar is om de voortgang van al je projecten te volgen op basis van elke projecteigenschap.",
         "go_to_settings": "Naar instellingen"
       },
+      "project_labels": {
+        "title": "Projectlabels",
+        "heading": "Projectlabels",
+        "description": "Maak en beheer projectlabels op werkruimteniveau om projecten te categoriseren en op bord of in lijst te groeperen."
+      },
       "projects": {
         "title": "Projecten",
         "description": "Beheer projectstatussen en schakel projectlabels en andere configuratie in.",

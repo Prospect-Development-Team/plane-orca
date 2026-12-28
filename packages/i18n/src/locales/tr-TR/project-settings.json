@@ -329,6 +329,13 @@
       "description": "Benzersiz özelliklere sahip farklı iş öğesi türleri oluşturun ve özelleştirin"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} güncelleniyor…",
+        "success_title": "Özellik güncellendi",
+        "success": "{feature} başarıyla güncellendi",
+        "error_title": "Hata",
+        "error": "{feature} güncellenemedi"
+      },
       "cycles": {
         "title": "Döngüler",
         "short_title": "Döngüler",

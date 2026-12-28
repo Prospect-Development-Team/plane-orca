@@ -271,6 +271,11 @@
         "description": "Projektstatus ist eine Plane-exklusive Funktion zur Verfolgung des Fortschritts aller Ihrer Projekte nach beliebiger Projekteigenschaft.",
         "go_to_settings": "Zu den Einstellungen"
       },
+      "project_labels": {
+        "title": "Projektlabels",
+        "heading": "Projektlabels",
+        "description": "Projektlabels auf Arbeitsbereichsebene erstellen und verwalten, um Projekte zu kategorisieren und in Board oder Liste zu gruppieren."
+      },
       "projects": {
         "title": "Projekte",
         "description": "Projektstatus verwalten, Projektlabels aktivieren und weitere Konfiguration.",

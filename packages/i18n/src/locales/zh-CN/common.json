@@ -616,6 +616,7 @@
       "make_a_copy": "创建副本",
       "open_in_new_tab": "在新标签页中打开",
       "copy_link": "复制链接",
+      "copy_details": "复制详情",
       "copy_branch_name": "复制分支名称",
       "archive": "归档",
       "restore": "恢复",

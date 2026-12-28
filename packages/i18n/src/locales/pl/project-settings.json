@@ -329,6 +329,13 @@
       "description": "Twórz i dostosowuj różne typy elementów pracy z unikalnymi właściwościami"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: aktualizowanie…",
+        "success_title": "Funkcja zaktualizowana",
+        "success": "{feature}: zaktualizowano pomyślnie",
+        "error_title": "Błąd",
+        "error": "{feature}: aktualizacja nie powiodła się"
+      },
       "cycles": {
         "title": "Cykle",
         "short_title": "Cykle",

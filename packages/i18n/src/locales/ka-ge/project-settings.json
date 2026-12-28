@@ -329,6 +329,13 @@
       "description": "Create and customize different types of work items with unique properties"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: მიმდინარეობს განახლება…",
+        "success_title": "ფუნქცია განახლდა",
+        "success": "{feature}: წარმატებით განახლდა",
+        "error_title": "შეცდომა",
+        "error": "{feature}: განახლება ვერ მოხერხდა"
+      },
       "cycles": {
         "title": "Cycles",
         "short_title": "Cycles",

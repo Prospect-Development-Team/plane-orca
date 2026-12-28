@@ -271,6 +271,11 @@
         "description": "Los Estados de proyecto son una función exclusiva de Plane para rastrear el progreso de todos tus proyectos por cualquier propiedad del proyecto.",
         "go_to_settings": "Ir a configuración"
       },
+      "project_labels": {
+        "title": "Etiquetas de proyecto",
+        "heading": "Etiquetas de proyecto",
+        "description": "Cree y administre etiquetas de proyecto a nivel del espacio de trabajo para categorizar y agrupar en tablero o lista."
+      },
       "projects": {
         "title": "Proyectos",
         "description": "Administrar estados de proyectos, habilitar etiquetas de proyectos y otras configuraciones.",

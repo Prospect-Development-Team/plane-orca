@@ -329,6 +329,13 @@
       "description": "Erstellen und passen Sie verschiedene Typen von Arbeitselementen mit einzigartigen Eigenschaften an"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} wird aktualisiert…",
+        "success_title": "Funktion aktualisiert",
+        "success": "{feature} erfolgreich aktualisiert",
+        "error_title": "Fehler",
+        "error": "Aktualisierung von {feature} fehlgeschlagen"
+      },
       "cycles": {
         "title": "Zyklen",
         "short_title": "Zyklen",

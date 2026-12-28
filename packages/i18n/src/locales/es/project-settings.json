@@ -329,6 +329,13 @@
       "description": "Crea y personaliza diferentes tipos de elementos de trabajo con propiedades únicas"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: actualizando…",
+        "success_title": "Función actualizada",
+        "success": "{feature}: actualización correcta",
+        "error_title": "Error",
+        "error": "{feature}: error al actualizar"
+      },
       "cycles": {
         "title": "Ciclos",
         "short_title": "Ciclos",

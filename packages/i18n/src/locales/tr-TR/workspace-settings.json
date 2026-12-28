@@ -271,6 +271,11 @@
         "description": "Proje Durumları, herhangi bir proje özelliğine göre tüm projelerinizin ilerlemesini takip etmek için Plane'e özgü bir özelliktir.",
         "go_to_settings": "Ayarlara git"
       },
+      "project_labels": {
+        "title": "Proje etiketleri",
+        "heading": "Proje etiketleri",
+        "description": "Kategorize etmek ve pano/liste gruplaması yapmak için çalışma alanı düzeyinde proje etiketleri oluşturun ve yönetin."
+      },
       "projects": {
         "title": "Projeler",
         "description": "Proje durumlarını yönetin, proje etiketlerini etkinleştirin ve diğer yapılandırmaları düzenleyin.",

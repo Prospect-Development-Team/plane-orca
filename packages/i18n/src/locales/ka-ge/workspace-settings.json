@@ -271,6 +271,11 @@
         "description": "Project States is a Plane-only feature for tracking progress of all your projects by any project property.",
         "go_to_settings": "Go to settings"
       },
+      "project_labels": {
+        "title": "პროექტის იარლიყები",
+        "heading": "პროექტის იარლიყები",
+        "description": "შექმენით და მართეთ პროექტის იარლიყები სამუშაო სივრცის დონეზე კატეგორიზაციისა და დაფაზე ან სიაში დაჯგუფებისთვის."
+      },
       "projects": {
         "title": "Projects",
         "description": "Manage project states, and enable project labels, and other configuration.",

@@ -329,6 +329,13 @@
       "description": "使用獨特屬性建立和自訂不同類型的工作事項"
     },
     "features": {
+      "toast": {
+        "loading": "正在更新{feature}…",
+        "success_title": "功能已更新",
+        "success": "{feature}更新成功",
+        "error_title": "錯誤",
+        "error": "{feature}更新失敗"
+      },
       "cycles": {
         "title": "週期",
         "short_title": "週期",

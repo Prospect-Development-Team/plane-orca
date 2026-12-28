@@ -329,6 +329,13 @@
       "description": "Buat dan sesuaikan berbagai tipe item kerja dengan properti unik"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} sedang diperbarui…",
+        "success_title": "Fitur diperbarui",
+        "success": "{feature} berhasil diperbarui",
+        "error_title": "Kesalahan",
+        "error": "Gagal memperbarui {feature}"
+      },
       "cycles": {
         "title": "Siklus",
         "short_title": "Siklus",

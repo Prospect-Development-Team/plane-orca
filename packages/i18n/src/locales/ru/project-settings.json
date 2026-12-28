@@ -329,6 +329,13 @@
       "description": "Создавайте и настраивайте различные типы рабочих элементов с уникальными свойствами"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: обновление…",
+        "success_title": "Функция обновлена",
+        "success": "{feature}: успешно обновлено",
+        "error_title": "Ошибка",
+        "error": "{feature}: не удалось обновить"
+      },
       "cycles": {
         "title": "Циклы",
         "short_title": "Циклы",

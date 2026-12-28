@@ -271,6 +271,11 @@
         "description": "Status Proyek adalah fitur khusus Plane untuk melacak kemajuan semua proyek Anda berdasarkan properti proyek apa pun.",
         "go_to_settings": "Pergi ke pengaturan"
       },
+      "project_labels": {
+        "title": "Label proyek",
+        "heading": "Label proyek",
+        "description": "Buat dan kelola label proyek di tingkat ruang kerja untuk kategorisasi dan pengelompokan papan/daftar."
+      },
       "projects": {
         "title": "Proyek",
         "description": "Kelola status proyek, aktifkan label proyek, dan konfigurasi lainnya.",

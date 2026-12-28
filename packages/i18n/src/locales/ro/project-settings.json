@@ -329,6 +329,13 @@
       "description": "Creează și personalizează diferite tipuri de activități cu proprietăți unice"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: se actualizează…",
+        "success_title": "Funcționalitate actualizată",
+        "success": "{feature}: actualizare reușită",
+        "error_title": "Eroare",
+        "error": "{feature}: actualizare eșuată"
+      },
       "cycles": {
         "title": "Cicluri",
         "short_title": "Cicluri",

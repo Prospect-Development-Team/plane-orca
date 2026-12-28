@@ -271,6 +271,11 @@
         "description": "Stany projektów to funkcja Plane służąca do śledzenia postępu wszystkich projektów według dowolnej właściwości projektu.",
         "go_to_settings": "Przejdź do ustawień"
       },
+      "project_labels": {
+        "title": "Etykiety projektów",
+        "heading": "Etykiety projektów",
+        "description": "Tworzenie etykiet projektów na poziomie przestrzeni roboczej i zarządzanie nimi na potrzeby kategoryzacji oraz grupowania na tablicy lub liście."
+      },
       "projects": {
         "title": "Projekty",
         "description": "Zarządzaj stanami projektów, włączaj etykiety projektów i inne konfiguracje.",

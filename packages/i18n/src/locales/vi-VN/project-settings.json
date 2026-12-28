@@ -329,6 +329,13 @@
       "description": "Tạo và tùy chỉnh các loại mục công việc khác nhau với các thuộc tính riêng"
     },
     "features": {
+      "toast": {
+        "loading": "Đang cập nhật {feature}…",
+        "success_title": "Đã cập nhật tính năng",
+        "success": "{feature} đã được cập nhật thành công",
+        "error_title": "Lỗi",
+        "error": "Không thể cập nhật {feature}"
+      },
       "cycles": {
         "title": "Chu kỳ",
         "short_title": "Chu kỳ",

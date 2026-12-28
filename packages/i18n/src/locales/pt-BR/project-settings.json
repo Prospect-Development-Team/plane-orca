@@ -329,6 +329,13 @@
       "description": "Crie e personalize diferentes tipos de itens de trabalho com propriedades únicas"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}: atualizando…",
+        "success_title": "Funcionalidade atualizada",
+        "success": "{feature}: atualização concluída",
+        "error_title": "Erro",
+        "error": "{feature}: falha ao atualizar"
+      },
       "cycles": {
         "title": "Ciclos",
         "short_title": "Ciclos",

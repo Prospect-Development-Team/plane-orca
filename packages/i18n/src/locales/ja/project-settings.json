@@ -329,6 +329,13 @@
       "description": "独自のプロパティを持つさまざまな種類の作業項目を作成・カスタマイズします"
     },
     "features": {
+      "toast": {
+        "loading": "{feature}を更新中…",
+        "success_title": "機能が更新されました",
+        "success": "{feature}が正常に更新されました",
+        "error_title": "エラー",
+        "error": "{feature}の更新に失敗しました"
+      },
       "cycles": {
         "title": "サイクル",
         "short_title": "サイクル",

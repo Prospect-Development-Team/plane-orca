@@ -329,6 +329,13 @@
       "description": "고유한 속성을 가진 다양한 유형의 작업 항목을 생성하고 사용자 정의하세요"
     },
     "features": {
+      "toast": {
+        "loading": "{feature} 업데이트 중…",
+        "success_title": "기능이 업데이트되었습니다",
+        "success": "{feature} 업데이트에 성공했습니다",
+        "error_title": "오류",
+        "error": "{feature} 업데이트에 실패했습니다"
+      },
       "cycles": {
         "title": "사이클",
         "short_title": "사이클",
