@@ -107,7 +107,7 @@ case "${1:-}" in
     echo "3/3 Starting"
     compose up -d > /dev/null 2>&1 || { compose ps -a; exit 1; }
     for _ in $(seq 90); do
-      if curl -fs -o /dev/null "$SERVICE_URL_PROXY/api/instances/" 2> /dev/null; then
+      if curl -fs "$SERVICE_URL_PROXY/api/instances/" > /dev/null 2>&1; then
         echo "Ready: $SERVICE_URL_PROXY"
         exit 0
       fi
