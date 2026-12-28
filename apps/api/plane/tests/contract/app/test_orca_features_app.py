@@ -4,11 +4,16 @@
 
 """The fork's own features, through the app API, so an upstream merge cannot drop one unnoticed."""
 
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
+from unittest import mock
+from uuid import uuid4
 
 import pytest
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from plane.db.models import (
     Cycle,
@@ -18,12 +23,16 @@ from plane.db.models import (
     IssueLabel,
     IssueSubscriber,
     Label,
+    Module,
+    ModuleIssue,
     Project,
     ProjectCustomSettings,
     ProjectLabelProperty,
     ProjectMember,
     ProjectStateProperty,
     State,
+    User,
+    WorkspaceMember,
 )
 
 
@@ -59,6 +68,16 @@ def configure(project, **values):
 def make_issue(project, group="backlog", **kwargs):
     state = State.objects.get(project=project, group=group)
     return Issue.objects.create(project=project, state=state, **{"name": "Work", **kwargs})
+
+
+def make_user(workspace, project=None, role=15):
+    """A workspace member, also a member of `project` when given."""
+    name = uuid4().hex
+    user = User.objects.create(email=f"{name}@plane.so", username=name)
+    WorkspaceMember.objects.create(workspace=workspace, member=user, role=role)
+    if project:
+        ProjectMember.objects.create(project=project, member=user, workspace=workspace, role=role)
+    return user
 
 
 def make_cycle(project, user, **kwargs):
@@ -102,6 +121,30 @@ class TestCycles:
         waiting.refresh_from_db()
         dropped.refresh_from_db()
         assert (waiting.state.group, dropped.state.group) == ("completed", "cancelled")
+
+    @pytest.mark.parametrize("auto_complete", [True, False])
+    def test_start_and_complete_use_the_day_of_the_project(self, session_client, project, create_user, auto_complete):
+        """At 7:00 in Manila it is still the day before in UTC."""
+        configure(project, cycle_auto_complete=auto_complete)
+        Project.objects.filter(pk=project.pk).update(timezone="Asia/Manila")
+        cycle = make_cycle(project, create_user)
+        url = f"{base(project)}/cycles/{cycle.id}/"
+        now = datetime(2026, 3, 9, 23, 0, tzinfo=dt_timezone.utc)
+
+        with mock.patch("django.utils.timezone.now", return_value=now):
+            started = session_client.patch(url, {"start_date": "2026-03-10"}, format="json")
+        assert started.status_code == status.HTTP_200_OK, started.data
+        assert started.data["status"] == "CURRENT"
+
+        with mock.patch("django.utils.timezone.now", return_value=now + timedelta(hours=1)):
+            session_client.patch(url, {"end_date": "2026-03-10", "manually_completed": True}, format="json")
+        with mock.patch("django.utils.timezone.now", return_value=now + timedelta(hours=1, seconds=1)):
+            cycles = session_client.get(f"{base(project)}/cycles/").data
+        assert [c["status"] for c in cycles if str(c["id"]) == str(cycle.id)] == ["COMPLETED"]
+        cycle.refresh_from_db()
+        manila = dt_timezone(timedelta(hours=8))
+        assert str(cycle.start_date.astimezone(manila).date()) == "2026-03-10"
+        assert str(cycle.end_date.astimezone(manila).date()) == "2026-03-10"
 
     @pytest.mark.parametrize("auto_complete, expected", [(True, "COMPLETED"), (False, "CURRENT")])
     def test_overdue_cycle_completes_only_with_the_automation(
@@ -183,6 +226,64 @@ class TestWorkItems:
             assert CycleIssue.objects.filter(issue=issue, cycle=cycle).exists()
             assert IssueSubscriber.objects.filter(issue=issue, subscriber=create_user).exists()
 
+    def test_bulk_state_change_reaches_the_activity(self, session_client, project, mock_celery):
+        issue = make_issue(project)
+        before, after = issue.state_id, State.objects.get(project=project, group="started").id
+        mock_celery.reset_mock()
+        response = session_client.post(
+            f"{base(project)}/bulk-operation-issues/",
+            {"issue_ids": [str(issue.id)], "properties": {"state_id": str(after)}},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        activity = next(c.kwargs for c in mock_celery.call_args_list if c.kwargs.get("issue_id") == str(issue.id))
+        assert json.loads(activity["requested_data"]) == {"state_id": str(after)}
+        assert json.loads(activity["current_instance"]) == {"state_id": str(before)}
+
+    def test_bulk_operations_stay_inside_the_project(self, session_client, project, create_user):
+        workspace = project.workspace
+        other = Project.objects.create(name="Other", identifier="OTH", workspace=workspace)
+        foreign_state = State.objects.create(name="Foreign", group="started", project=other)
+        foreign_cycle = make_cycle(other, create_user)
+        foreign_module = Module.objects.create(name="Foreign", project=other)
+        foreign_label = Label.objects.create(name="Foreign", project=other, workspace=workspace)
+        own_label = Label.objects.create(name="Own", project=project, workspace=workspace)
+        outsider = make_user(workspace)
+        issue = make_issue(project)
+        own_cycle = make_cycle(project, create_user)
+        CycleIssue.objects.create(cycle=own_cycle, issue=issue, project=project)
+
+        def send(**properties):
+            return session_client.post(
+                f"{base(project)}/bulk-operation-issues/",
+                {"issue_ids": [str(issue.id)], "properties": properties},
+                format="json",
+            ).status_code
+
+        assert send(state_id=str(foreign_state.id)) == status.HTTP_400_BAD_REQUEST
+        assert send(cycle_id=str(foreign_cycle.id)) == status.HTTP_400_BAD_REQUEST
+        assert (
+            send(
+                module_ids=[str(foreign_module.id)],
+                label_ids=[str(foreign_label.id), str(own_label.id)],
+                assignee_ids=[str(outsider.id), str(create_user.id)],
+            )
+            == status.HTTP_204_NO_CONTENT
+        )
+        issue.refresh_from_db()
+        assert issue.state.group == "backlog"
+        assert CycleIssue.objects.get(issue=issue).cycle_id == own_cycle.id
+        assert not ModuleIssue.objects.filter(issue=issue).exists()
+        assert [link.label_id for link in IssueLabel.objects.filter(issue=issue)] == [own_label.id]
+        assert [link.assignee_id for link in IssueAssignee.objects.filter(issue=issue)] == [create_user.id]
+
+    def test_default_assignee_is_used_when_there_is_nothing_to_repeat(self, session_client, project):
+        assignee = make_user(project.workspace, project)
+        Project.objects.filter(pk=project.pk).update(default_assignee=assignee)
+        response = session_client.post(f"{base(project)}/issues/", {"name": "First"}, format="json")
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        assert [a.assignee_id for a in IssueAssignee.objects.filter(issue_id=response.data["id"])] == [assignee.id]
+
     def test_new_work_item_takes_the_last_assignees(self, session_client, project, create_user):
         url = f"{base(project)}/issues/"
         first = session_client.post(url, {"name": "One", "assignee_ids": [str(create_user.id)]}, format="json")
@@ -240,6 +341,20 @@ class TestWorkspaceStatesAndLabels:
         response = session_client.post(assign_url, {"label_ids": [label.data["id"]]}, format="json")
         assert response.status_code == status.HTTP_200_OK
         assert [mapping["label_detail"]["name"] for mapping in session_client.get(assign_url).data] == ["Client"]
+
+    @pytest.mark.parametrize("kind", ["states", "labels"])
+    def test_members_read_the_settings_and_admins_change_them(self, session_client, project, kind):
+        url = f"{orca(project)}/project-{kind}/settings/"
+        session_client.patch(url, {"is_enabled": True}, format="json")
+        member = APIClient()
+        member.force_authenticate(user=make_user(project.workspace))
+        response = member.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["is_enabled"] is True
+        assert member.patch(url, {"is_enabled": False}, format="json").status_code == status.HTTP_403_FORBIDDEN
+        payload = {"name": "Mine", "color": "#123456", "group": "started"}
+        response = member.post(f"{orca(project)}/project-{kind}/", payload, format="json")
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_new_project_inherits_both(self, session_client, project):
         for kind in ("states", "labels"):
