@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.1](https://github.com/Prospect-Development-Team/plane-orca/compare/v1.6.0...v1.6.1) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **orca:** update the database, queue and cache images and report health to Coolify ([#43](https://github.com/Prospect-Development-Team/plane-orca/issues/43)) ([8b06af2](https://github.com/Prospect-Development-Team/plane-orca/commit/8b06af25b15f7e50f4bc3509e430c9b058915ce2))
+
+
+### ⚙️ Continuous Integration
+
+* **orca:** release from one main branch, with local previews ([4e8579e](https://github.com/Prospect-Development-Team/plane-orca/commit/4e8579e174d2777c77c4a3c3d700a84b90e5e320))
+* **orca:** remove the daily upstream sync ([db59920](https://github.com/Prospect-Development-Team/plane-orca/commit/db5992081143a2e998cfa3e4ad1354a6c71748e2))
+* **orca:** remove the daily upstream sync ([a88d530](https://github.com/Prospect-Development-Team/plane-orca/commit/a88d530317bfe503b7735d6d59020917300bb272))
+
 ## [1.6.0](https://github.com/Prospect-Development-Team/plane-orca/compare/v1.5.0...v1.6.0) (2026-12-28)
 
 
