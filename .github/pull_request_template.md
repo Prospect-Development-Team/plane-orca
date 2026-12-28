@@ -2,17 +2,11 @@
 
 <!-- Provide a detailed description of the changes in this PR -->
 
-### Type of Change
+### Title
 
-<!-- Put an 'x' in the boxes that apply -->
+<!-- type(orca): summary. The type decides the next version: feat = users can do something new, fix = the running app was wrong, perf or style = faster or a new look, everything else (docs, ci, chore, refactor, test, build) asks for no release. Table: FORK.md, section 4. -->
 
-- [ ] `feat(orca):` (custom feature, integration, or sidecar)
-- [ ] `fix(orca):` (bug fix for custom code)
-- [ ] `style(orca-ui):` (branding, logo, or color change)
-- [ ] `style(orca):` (UI styling/spacing improvements)
-- [ ] `refactor(orca):` (refactoring or cleanup)
-- [ ] `docs(orca):` (documentation update)
-- [ ] `chore(orca):` (development setup or dependencies)
+- [ ] The type in the title says what changes for the people who use Orca.
 
 ### Screenshots and Media (if applicable)
 

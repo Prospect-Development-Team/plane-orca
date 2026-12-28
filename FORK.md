@@ -53,13 +53,13 @@ All custom tables are separate from Plane's own: `ProjectCustomSettings`, `Proje
 
 ### Operations
 
-| Part                                             | Where                                                                                                                   |
-| :----------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| Production setup for Coolify                     | [`docker-compose-orca.yml`](./docker-compose-orca.yml); settings in the [README](./README.md)                           |
-| Checks, releases and deployment                  | `.github/workflows/ci.yml`, `release.yml`, `copyright-check.yml`. Upstream's own workflows are removed and stay removed |
-| Local preview of any branch                      | [`tools/preview`](./tools/preview/README.md)                                                                            |
-| Backup, and proof that an upgrade keeps all data | [`tools/upgrade-check`](./tools/upgrade-check/README.md)                                                                |
-| Moving a workspace between Plane installations   | [`tools/migration`](./tools/migration/README.md)                                                                        |
+| Part                                             | Where                                                                                                                                   |
+| :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| Production setup for Coolify                     | [`docker-compose-orca.yml`](./docker-compose-orca.yml); settings in the [README](./README.md)                                           |
+| Checks, releases and deployment                  | `.github/workflows/ci.yml`, `release.yml`, `pr-title.yml`, `copyright-check.yml`. Upstream's own workflows are removed and stay removed |
+| Local preview of any branch                      | [`tools/preview`](./tools/preview/README.md)                                                                                            |
+| Backup, and proof that an upgrade keeps all data | [`tools/upgrade-check`](./tools/upgrade-check/README.md)                                                                                |
+| Moving a workspace between Plane installations   | [`tools/migration`](./tools/migration/README.md)                                                                                        |
 
 Paths starting with `components/` or `store/` are in `apps/web/`; `app/`, `api/`, `db/`, `license/` and `utils/` are in `apps/api/plane/`. The tests are `test_orca_features_app.py`, `test_cycle_write_fields_app.py` and `test_cycle_patch_completed_api.py` in `apps/api/plane/tests/contract/`, and the tests beside the dropdowns in `packages/blocks`.
 
@@ -162,12 +162,12 @@ To maintain a clean and maintainable codebase:
 
 There is one long-lived branch, **`main`**. Merging into it deploys nothing. Production changes only when the release pull request is merged.
 
-| Step           | What you do                                                                         | What happens by itself                                                                                                                      |
-| :------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| **1. Work**    | Branch off `main`, commit, open a pull request into `main`                          | Format, lint and license header checks                                                                                                      |
-| **2. Merge**   | Squash and merge                                                                    | The images of the changed apps are built as a check. Release Please adds the change to the open **release PR** `chore(main): release X.Y.Z` |
-| **3. Preview** | Run `main` on your computer with a copy of the production data and click through it |                                                                                                                                             |
-| **4. Release** | Merge the release PR                                                                | The version is tagged, its images are built and published, and Coolify deploys production                                                   |
+| Step           | What you do                                                                         | What happens by itself                                                                                                                                 |
+| :------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Work**    | Branch off `main`, commit, open a pull request into `main`                          | Title, format, lint and license header checks                                                                                                          |
+| **2. Merge**   | Squash and merge                                                                    | The images of the changed apps are built as a check. Release Please adds a change users notice to the open **release PR** `chore(main): release X.Y.Z` |
+| **3. Preview** | Run `main` on your computer with a copy of the production data and click through it |                                                                                                                                                        |
+| **4. Release** | Merge the release PR                                                                | The version is tagged, its images are built and published, and Coolify deploys production                                                              |
 
 `upstream` is an untouched copy of the official Plane code. Never commit to it.
 
@@ -178,18 +178,35 @@ git switch main && git pull
 git switch -c feature/your-custom-feature
 ```
 
-Keep commits small. Release Please reads the title of a squashed pull request, so give it the right prefix:
+Keep commits small. Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org): `type(orca): summary`, in lower case, as an instruction ("add", not "added"), without a full stop, up to 72 characters.
 
-| Prefix                            | Use for                                   | Next version           | Changelog section       |
-| :-------------------------------- | :---------------------------------------- | :--------------------- | :---------------------- |
-| `feat(orca):`                     | Custom features, integrations or sidecars | Minor (1.6.0 to 1.7.0) | ✨ Features             |
-| `fix(orca):`                      | Bug fixes                                 | Patch (1.6.0 to 1.6.1) | 🐛 Bug Fixes            |
-| `style(orca-ui):`, `style(orca):` | Branding, or spacing and style            | No release by itself   | 🎨 Styles & UI          |
-| `docs(orca):`                     | Documentation                             | No release by itself   | 📝 Documentation        |
-| `refactor(orca):`                 | Refactoring or cleanup                    | No release by itself   | ♻️ Refactoring          |
-| `chore(orca):`                    | Setup and dependencies                    | No release by itself   | 🔧 Chores & Maintenance |
+The title of the pull request decides the next version, so **choose the type by what changes for the people who use Orca**, not by how much work it was:
 
-"No release by itself" means that the change waits for the next `feat` or `fix`.
+| Type       | Use when                                                                                  | Next version           |
+| :--------- | :---------------------------------------------------------------------------------------- | :--------------------- |
+| `feat`     | Users can do something new, or an upstream version is merged                              | Minor (1.6.0 to 1.7.0) |
+| `fix`      | Something in the running app was wrong or unsafe and now works, security updates included | Patch (1.6.0 to 1.6.1) |
+| `perf`     | The same, but faster or lighter                                                           | Patch                  |
+| `style`    | Only the look changes; use `style(orca-ui)` for branding                                  | Patch                  |
+| `revert`   | An earlier change is taken back                                                           | Patch                  |
+| `refactor` | The code changes, the behavior does not                                                   | None                   |
+| `docs`     | Only documentation                                                                        | None                   |
+| `test`     | Only tests                                                                                | None                   |
+| `ci`       | Workflows, releases and deployment                                                        | None                   |
+| `build`    | Dockerfiles and dependencies, without a fix users need                                    | None                   |
+| `chore`    | Everything else: tools, scripts and housekeeping                                          | None                   |
+
+- **None** means that it does not ask for a release and is not in the changelog. It goes live with the next one. The highest type since the last release decides the version.
+- **Breaking change:** add `!`, as in `feat(orca)!: ...`, when someone has to do something for the new version to work, such as a new required setting. This gives a major version (1.6.0 to 2.0.0).
+- **Several kinds in one pull request:** split it, or use the type highest in the table.
+- **Wrong type already merged:** add this to the description of that merged pull request. Release Please corrects the version on the next merge into `main`:
+  ```text
+  BEGIN_COMMIT_OVERRIDE
+  ci(orca): the corrected title
+  END_COMMIT_OVERRIDE
+  ```
+
+`pr-title.yml` checks the form, and that `feat`, `fix`, `perf` and `style` really change the running app.
 
 ### Step 2: Open and merge the pull request
 
