@@ -106,7 +106,14 @@ services:
     pull_policy: always
     restart: always
     x-exclude_from_hc: true
-    command: ./bin/docker-entrypoint-worker.sh
+    # Two processes fit the memory limit below; the default is one per CPU core,
+    # which goes over it on larger servers and restarts the worker in a loop.
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py wait_for_db && python manage.py wait_for_migrations &&
+        exec celery -A plane worker -l info --concurrency=${WORKER_CONCURRENCY:-2}
     environment:
       - SECRET_KEY=${SERVICE_HEX_64_DJANGO}
       - LIVE_SERVER_SECRET_KEY=${SERVICE_HEX_64_LIVE}
@@ -162,7 +169,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 150M
+          memory: 256M
 
   migrator:
     container_name: plane-migrator
@@ -222,7 +229,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 150M
+          memory: 256M
 
   plane-db:
     container_name: plane-db
