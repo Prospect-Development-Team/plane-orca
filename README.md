@@ -35,15 +35,18 @@ Plane Orca is pre-configured for self-hosting on low-spec VPS instances (<3GB RA
 
 #### ⚙️ Configuration Variables
 
-| Variable                                      | Required | Description                     | Default                                    |
-| :-------------------------------------------- | :------: | :------------------------------ | :----------------------------------------- |
-| `SECRET_KEY`                                  | **Yes**  | Django session cryptography key | _User-provided (64-char hex)_              |
-| `LIVE_SERVER_SECRET_KEY`                      | **Yes**  | WebSocket encryption key        | _User-provided (64-char hex)_              |
-| `DOMAIN_NAME`                                 |    No    | Public application domain       | Auto-resolved from `${SERVICE_FQDN_PROXY}` |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD`         |    No    | PostgreSQL credentials          | `plane` / `plane123`                       |
-| `POSTGRES_DB`                                 |    No    | PostgreSQL database schema      | `plane`                                    |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` |    No    | MinIO / S3 storage credentials  | `plane-access-key` / `plane-secret-key`    |
-| `AWS_S3_BUCKET_NAME`                          |    No    | File upload storage bucket      | `uploads`                                  |
+| Variable                    | Description                                                           | Default          |
+| :-------------------------- | :-------------------------------------------------------------------- | :--------------- |
+| `TAG`                       | Image version to run, e.g. `v1.5.0`; `stage` for the staging images   | `latest`         |
+| `GUNICORN_WORKERS`          | API processes (about 150 MB each)                                     | `2`              |
+| `WORKER_CONCURRENCY`        | Background jobs run at the same time (about 80 MB each)               | `2`              |
+| `FILE_SIZE_LIMIT`           | Largest upload in bytes                                               | `5242880` (5 MB) |
+| `NUM_PROXIES`               | Proxies in front of the API: Coolify's Traefik plus the bundled Caddy | `2`              |
+| `AUTHENTICATION_RATE_LIMIT` | Sign-in attempts per address                                          | `10/minute`      |
+| `POSTGRES_DB`               | Database name                                                         | `plane`          |
+| `AWS_S3_BUCKET_NAME`        | File upload bucket                                                    | `uploads`        |
+
+Coolify generates the keys, passwords and the public address itself (the `SERVICE_*` variables). Keep the `pgdata` and `uploads` volumes: they hold all data.
 
 ### 🚀 Fork Workflow & Git Strategy
 
