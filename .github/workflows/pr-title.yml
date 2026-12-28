@@ -5,14 +5,14 @@
 # A squashed pull request takes its title as commit message, and Release Please reads the
 # version and the changelog from it. The rules are in FORK.md, section 4.
 #
-# Uses pull_request_target so that it also works for forks. It never checks out or runs
-# code of the pull request.
+# Uses pull_request: GitHub blocks pull_request_target in public repositories by default. The
+# read-only token of a pull request from a fork is enough here.
 # =============================================================================
 
 name: PR title
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, edited, reopened, synchronize]
 
