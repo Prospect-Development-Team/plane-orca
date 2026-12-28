@@ -1,4 +1,6 @@
 services:
+  # Health checks call 127.0.0.1, not localhost: Coolify sets HOST=0.0.0.0 in every container, so the space
+  # server listens on IPv4 only, while localhost is tried as IPv6 first.
   web:
     container_name: web
     image: ghcr.io/prospect-development-team/plane-orca/web:${TAG:-latest}
@@ -7,7 +9,7 @@ services:
     depends_on:
       - api
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -26,7 +28,7 @@ services:
       - api
       - web
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/god-mode/ || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/god-mode/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -45,7 +47,7 @@ services:
       - api
       - web
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/spaces/ || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/spaces/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -90,7 +92,7 @@ services:
       - plane-redis
       - plane-mq
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -229,7 +231,7 @@ services:
       - api
       - plane-redis
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/live/health || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/live/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -319,7 +321,7 @@ services:
       MINIO_ROOT_USER: ${SERVICE_USER_AWS:-access-key}
       MINIO_ROOT_PASSWORD: ${SERVICE_PASSWORD_AWS:-secret-key}
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:9000/minio/health/live || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -348,7 +350,7 @@ services:
       - admin
       - live
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:80/"]
       interval: 10s
       timeout: 5s
       retries: 3
