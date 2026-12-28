@@ -41,9 +41,9 @@ All changes must follow the upstream compatibility model detailed in [FORK.md](.
 - **Feature Toggles**: Disable unwanted core features using config or `.env` flags instead of deleting code blocks. Note that the frontend is a Vite-based react app, and env variables must be prefixed with `VITE_`.
   - _UI_: Hide unwanted elements using CSS or React display conditions.
   - _Backend_: NEVER delete database migration files or drop core tables directly to disable a feature.
-- **Database Schema**: Do not modify core database tables. Prefer storing metadata in JSON fields or creating a separate relational sidecar model (e.g. `CustomIssueProperties`) to avoid migration conflicts.
-- **Custom API Routes**: Register custom endpoints under a unique routing prefix (e.g., `/api/v1/custom/`) rather than modifying standard Plane route registries directly.
-- **Versioning**: Tag custom releases using standard Semantic Versioning (e.g. `v1.4.0`) to track fork releases cleanly. Upstream Plane versions are tracked independently in `apps/web/package.json` and through upstream sync PRs.
+- **Database Schema**: Do not modify core database tables. Prefer storing metadata in JSON fields or creating a separate relational sidecar model (as `ProjectCustomSettings` does) to avoid migration conflicts.
+- **Custom API Routes**: Register custom endpoints in `apps/api/plane/app/urls/orca.py` under the `orca/` prefix rather than modifying standard Plane route registries directly.
+- **Versioning**: Release Please sets the version, tag and changelog of the fork (`package.json`, `v1.6.0`); never tag by hand. The Plane version the fork is on is named in section 1 of FORK.md (`package.json` files can lag behind upstream's tag).
 - **Commit Prefixes**: Use standard Conventional Commit prefixes with `orca` scoping to enable accurate release-please version bumping and changelog grouping:
   - `feat(orca): [short description]` — Custom features, integrations, or sidecars. (Minor bump)
   - `fix(orca): [short description]` — Bug fixes for custom code. (Patch bump)
@@ -74,8 +74,8 @@ All changes must follow the upstream compatibility model detailed in [FORK.md](.
 ## Migrations
 
 - Generate migrations with `uv run python manage.py makemigrations <app> -n <name>`. The command also rewrites `apps/api/migrations_lockfile.txt`; commit it with the migration and never edit it by hand
-- A merge conflict in the lockfile means another PR added a migration to the same app first: merge `preview`, delete your migration, and run `makemigrations` again
-- `migration-check.yml` fails a PR that touches migrations when the lockfile does not match the migration graph
+- A merge conflict in the lockfile means another PR added a migration to the same app first: merge `main`, delete your migration, and run `makemigrations` again
+- CI of this fork does not check the lockfile against the migration graph: check it before you open the PR
 
 ## Backend tests (Docker)
 
@@ -91,11 +91,11 @@ See `apps/api/tests/RUNNING_TESTS.md` for the full walkthrough and troubleshooti
 
 ## Translations
 
-Strings live in `packages/i18n/src/locales/<lang>/<namespace>.json`; `en` is the source of truth and every locale must have the same keys. Use the `translate` skill when changing locale files, and run `pnpm --filter=@plane/i18n sync:check` (CI runs it with `--ci`).
+Strings live in `packages/i18n/src/locales/<lang>/<namespace>.json`; `en` is the source of truth and every locale must have the same keys. Use the `translate` skill when changing locale files, and run `pnpm --filter=@plane/i18n sync:check` (CI of this fork does not).
 
 ### Hardcoded strings
 
-`pnpm --filter=@plane/i18n check:hardcoded` fails a PR that adds user-facing strings bypassing `t()` in `apps/web`, `apps/admin`, `apps/space` or `packages/*` (JSX text, attributes such as `placeholder`/`title`/`label`, and object props such as `title`/`message`/`description`). It compares the PR's changed files, taken together, with their versions on the base branch, so existing strings, moved or renamed files and removed strings never fail it. Rewording an existing hardcoded string counts as adding one.
+`pnpm --filter=@plane/i18n check:hardcoded` (run it yourself, CI of this fork does not) fails on user-facing strings bypassing `t()` in `apps/web`, `apps/admin`, `apps/space` or `packages/*` (JSX text, attributes such as `placeholder`/`title`/`label`, and object props such as `title`/`message`/`description`). It compares the PR's changed files, taken together, with their versions on the base branch, so existing strings, moved or renamed files and removed strings never fail it. Rewording an existing hardcoded string counts as adding one.
 
 - For a string that must not be translated (a standalone product name such as `Wiki` or `Argus`, code samples), add `// i18n-ignore: <reason>` on the same line or on a comment-only line directly above (inside JSX children use `{/* i18n-ignore: <reason> */}`: a bare `//` there is text that renders on screen, and the check does not honour it). A marker covers one string: on a line with several, it covers none, so put each string that must not be translated on its own line. A product name inside a sentence still goes through `t()`; keep it untranslated via the Do-Not-Translate glossary in the `translate` skill. The reason is required: a marker without one is not honoured.
 - For a string that should be translated but cannot be in this PR (a hotfix, copy that is not final), a maintainer adds the `i18n-hardcoded-ok` label. The check then lists the new strings as a warning and passes. Do not use `i18n-ignore` for this: it hides the string from the cleanup report.
@@ -103,4 +103,4 @@ Strings live in `packages/i18n/src/locales/<lang>/<namespace>.json`; `en` is the
 
 ## Pull requests
 
-Open PRs against `preview`. New `.py`, `.ts` and `.tsx` files need the `COPYRIGHT.txt` header (checked in CI, see `COPYRIGHT_CHECK.md`).
+Open PRs against `main`, with a Conventional Commit title. Squash and merge them, except upstream syncs, which need a merge commit. Merging into `main` deploys nothing; merging the release PR deploys production (see [FORK.md](./FORK.md), section 4). When a change adds or changes a customization, update section 1 of FORK.md in the same PR. New `.py`, `.ts` and `.tsx` files need the `COPYRIGHT.txt` header (checked in CI, see `COPYRIGHT_CHECK.md`).

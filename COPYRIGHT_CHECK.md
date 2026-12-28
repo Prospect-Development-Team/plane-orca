@@ -1,6 +1,6 @@
 ## Copyright check
 
-Every tracked Python, TypeScript and TSX file must start with the header in [`COPYRIGHT.txt`](./COPYRIGHT.txt) (`Copyright (c) 2023-present Plane Software, Inc. and contributors`, `SPDX-License-Identifier: AGPL-3.0-only`). The `copyright-check.yml` workflow enforces this on every pull request to `preview`, using [addlicense](https://github.com/google/addlicense) (`go install github.com/google/addlicense@latest`).
+Every tracked Python, TypeScript and TSX file must start with the header in [`COPYRIGHT.txt`](./COPYRIGHT.txt) (`Copyright (c) 2023-present Plane Software, Inc. and contributors`, `SPDX-License-Identifier: AGPL-3.0-only`). The `copyright-check.yml` workflow enforces this on every pull request to `main`, using [addlicense](https://github.com/google/addlicense) (`go install github.com/google/addlicense@latest`).
 
 Run the same checks as CI from the repository root:
 
