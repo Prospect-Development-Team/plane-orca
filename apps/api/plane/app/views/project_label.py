@@ -4,7 +4,6 @@
 
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.permissions import SAFE_METHODS
 
 from plane.db.models import Workspace, Project, Label, ProjectProjectLabel, WorkspaceProjectLabelSettings, ProjectLabelProperty
 from plane.app.permissions import WorkSpaceAdminPermission, WorkspaceEntityPermission, ProjectBasePermission
@@ -102,7 +101,7 @@ class WorkspaceProjectLabelViewSet(BaseViewSet):
     model = Label
 
     def get_permissions(self):
-        if self.request.method in SAFE_METHODS:
+        if getattr(self, "action", None) in ("list", "retrieve", "metadata"):
             self.permission_classes = [WorkspaceEntityPermission]
         else:
             self.permission_classes = [WorkSpaceAdminPermission]

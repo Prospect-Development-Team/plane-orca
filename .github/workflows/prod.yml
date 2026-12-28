@@ -210,6 +210,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ needs.release-please.outputs.image_name }}/${{ matrix.service }}:latest
             ${{ env.REGISTRY }}/${{ needs.release-please.outputs.image_name }}/${{ matrix.service }}:${{ needs.release-please.outputs.clean_version }}
             ${{ env.REGISTRY }}/${{ needs.release-please.outputs.image_name }}/${{ matrix.service }}:v${{ needs.release-please.outputs.clean_version }}
+          # Shown as the instance version; only the API image reads it.
+          build-args: |
+            APP_VERSION=v${{ needs.release-please.outputs.clean_version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

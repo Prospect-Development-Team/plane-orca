@@ -10,17 +10,18 @@ import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-sc
 import { observer } from "mobx-react";
 import { useParams } from "react-router";
 import React from "react";
-import { AlertTriangle } from "lucide-react";
+import { Banner } from "@makeplane/propel/components/banner";
 
 // components
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel, SETTINGS_DOCS_URLS } from "@plane/constants";
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { ProjectSettingsLabelList } from "@/components/labels";
+import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { ToggleSwitch } from "@plane/ui";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Switch } from "@makeplane/propel/components/switch";
+import { setToast } from "@plane/blocks/toast";
 
 // hooks
 import { useProject } from "@/hooks/store/use-project";
@@ -106,13 +107,13 @@ function LabelsSettingsPage() {
         is_enabled: !isProjectUsingWorkspaceLabels,
       });
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: `Workspace Project Labels ${!isProjectUsingWorkspaceLabels ? "enabled" : "disabled"} successfully for this project.`,
       });
     } catch (_e) {
       setToast({
-        type: TOAST_TYPE.ERROR,
+        type: "error",
         title: "Error",
         message: "Failed to update project labels setting.",
       });
@@ -129,42 +130,39 @@ function LabelsSettingsPage() {
             description={
               t("project_settings.labels.description") || "Define and customize labels to categorize your work items."
             }
+            docHref={SETTINGS_DOCS_URLS.labels}
           />
         )}
 
         {isWorkspaceLabelsEnabled && (
-          <div className="bg-custom-background-90 flex items-center justify-between rounded-xl border border-subtle p-4">
-            <div>
-              <h4 className="text-sm text-custom-text-100 font-semibold">Use Workspace Project Labels</h4>
-              <p className="text-xs text-custom-text-300">
-                When enabled, workspace-level project labels will be assigned and shown on this project card.
-              </p>
-            </div>
-            {!loadingProperty && (
-              <ToggleSwitch
-                value={isProjectUsingWorkspaceLabels}
-                onChange={handleToggle}
-                disabled={!canPerformProjectMemberActions}
-              />
-            )}
-          </div>
+          <SettingsBoxedControlItem
+            title="Use Workspace Project Labels"
+            description="When enabled, workspace-level project labels will be assigned and shown on this project card."
+            control={
+              !loadingProperty && (
+                <Switch
+                  size="md"
+                  checked={isProjectUsingWorkspaceLabels}
+                  onCheckedChange={() => void handleToggle()}
+                  disabled={!canPerformProjectMemberActions}
+                  aria-label="Use Workspace Project Labels"
+                />
+              )
+            }
+          />
         )}
 
-        <div className={isLocalEditDisabled ? "opacity-60" : ""}>
+        <div className="flex flex-col gap-6">
           {isLocalEditDisabled && (
-            <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-sm mb-6 flex items-start gap-2.5 rounded-md p-3">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              <div className="flex flex-col gap-0.5">
-                <span className="font-semibold">Workspace Project Labels Active</span>
-                <span className="text-xs opacity-90">
-                  This project is currently using workspace-level project labels. Editing is disabled. Turn off the
-                  toggle above to customize labels locally.
-                </span>
-              </div>
-            </div>
+            <Banner
+              placement="inline"
+              variant="warning"
+              title="Workspace Project Labels Active"
+              description="This project is currently using workspace-level project labels. Editing is disabled. Turn off the toggle above to customize labels locally."
+            />
           )}
 
-          <div ref={scrollableContainerRef} className="size-full">
+          <div ref={scrollableContainerRef} className={isLocalEditDisabled ? "size-full opacity-60" : "size-full"}>
             <ProjectSettingsLabelList
               title={isLocalEditDisabled ? null : undefined}
               description={isLocalEditDisabled ? null : undefined}

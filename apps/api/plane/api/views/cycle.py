@@ -34,7 +34,7 @@ from plane.api.serializers import (
     CycleUpdateSerializer,
     IssueSerializer,
 )
-from plane.app.permissions import ProjectEntityPermission
+from plane.app.permissions import ProjectAdminPermission, ProjectEntityPermission
 from plane.bgtasks.issue_activities_task import issue_activity
 from plane.db.models import (
     Cycle,
@@ -43,13 +43,13 @@ from plane.db.models import (
     Project,
     FileAsset,
     IssueLink,
-    ProjectMember,
     UserFavorite,
 )
 from plane.utils.cycle_transfer_issues import transfer_cycle_issues
 from plane.utils.order_queryset import CYCLE_ORDER_BY_ALLOWLIST, ISSUE_ORDER_BY_ALLOWLIST, sanitize_order_by
 from plane.utils.host import base_host
 from .base import BaseAPIView
+from .issue import guest_cannot_view_issue, is_restricted_guest
 from plane.bgtasks.webhook_task import model_activity
 from plane.utils.openapi.decorators import cycle_docs
 from plane.utils.openapi import (
@@ -207,7 +207,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                 many=True,
                 fields=self.fields,
                 expand=self.expand,
-                context={"project": project},
+                context={"project": project, "request": self.request},
             ).data
             return Response(data, status=status.HTTP_200_OK)
 
@@ -222,7 +222,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                     many=True,
                     fields=self.fields,
                     expand=self.expand,
-                    context={"project": project},
+                    context={"project": project, "request": self.request},
                 ).data,
             )
 
@@ -237,7 +237,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                     many=True,
                     fields=self.fields,
                     expand=self.expand,
-                    context={"project": project},
+                    context={"project": project, "request": self.request},
                 ).data,
             )
 
@@ -252,7 +252,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                     many=True,
                     fields=self.fields,
                     expand=self.expand,
-                    context={"project": project},
+                    context={"project": project, "request": self.request},
                 ).data,
             )
 
@@ -267,7 +267,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                     many=True,
                     fields=self.fields,
                     expand=self.expand,
-                    context={"project": project},
+                    context={"project": project, "request": self.request},
                 ).data,
             )
         return self.paginate(
@@ -278,7 +278,7 @@ class CycleListCreateAPIEndpoint(BaseAPIView):
                 many=True,
                 fields=self.fields,
                 expand=self.expand,
-                context={"project": project},
+                context={"project": project, "request": self.request},
             ).data,
         )
 
@@ -520,14 +520,14 @@ class CycleDetailAPIEndpoint(BaseAPIView):
             queryset,
             fields=self.fields,
             expand=self.expand,
-            context={"project": project},
+            context={"project": project, "request": self.request},
         ).data
         return Response(data, status=status.HTTP_200_OK)
 
     @cycle_docs(
         operation_id="update_cycle",
         summary="Update cycle",
-        description="Modify an existing cycle's properties like name, description, or date range. Completed cycles can only have their sort order changed.",  # noqa: E501
+        description="Modify an existing cycle's properties like name, description, or date range. Completed cycles stay editable; archived ones do not.",  # noqa: E501
         request=OpenApiRequest(
             request=CycleUpdateSerializer,
             examples=[CYCLE_UPDATE_EXAMPLE],
@@ -544,7 +544,7 @@ class CycleDetailAPIEndpoint(BaseAPIView):
         """Update cycle
 
         Modify an existing cycle's properties like name, description, or date range.
-        Completed cycles can only have their sort order changed.
+        Completed cycles stay editable; archived ones do not.
         """
         cycle = Cycle.objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
 
@@ -556,22 +556,21 @@ class CycleDetailAPIEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Completed cycles stay editable in this fork; upstream limits them to the sort order.
         request_data = request.data
 
-
-
         serializer = CycleUpdateSerializer(
-            cycle, data=request.data, partial=True, context={"request": request, "project_id": project_id}
+            cycle, data=request_data, partial=True, context={"request": request, "project_id": project_id}
         )
         if serializer.is_valid():
             if (
-                request.data.get("external_id")
-                and (cycle.external_id != request.data.get("external_id"))
+                request_data.get("external_id")
+                and (cycle.external_id != request_data.get("external_id"))
                 and Cycle.objects.filter(
                     project_id=project_id,
                     workspace__slug=slug,
-                    external_source=request.data.get("external_source", cycle.external_source),
-                    external_id=request.data.get("external_id"),
+                    external_source=request_data.get("external_source", cycle.external_source),
+                    external_id=request_data.get("external_id"),
                 ).exists()
             ):
                 return Response(
@@ -587,7 +586,7 @@ class CycleDetailAPIEndpoint(BaseAPIView):
             model_activity.delay(
                 model_name="cycle",
                 model_id=str(serializer.instance.id),
-                requested_data=request.data,
+                requested_data=request_data,
                 current_instance=current_instance,
                 actor_id=request.user.id,
                 slug=slug,
@@ -613,15 +612,7 @@ class CycleDetailAPIEndpoint(BaseAPIView):
         Only admins or the cycle creator can perform this action.
         """
         cycle = Cycle.objects.get(workspace__slug=slug, project_id=project_id, pk=pk)
-        if cycle.owned_by_id != request.user.id and (
-            not ProjectMember.objects.filter(
-                workspace__slug=slug,
-                member=request.user,
-                role=20,
-                project_id=project_id,
-                is_active=True,
-            ).exists()
-        ):
+        if cycle.created_by_id != request.user.id and not ProjectAdminPermission().has_permission(request, self):
             return Response(
                 {"error": "Only admin or creator can delete the cycle"},
                 status=status.HTTP_403_FORBIDDEN,
@@ -785,7 +776,9 @@ class CycleArchiveUnarchiveAPIEndpoint(BaseAPIView):
         return self.paginate(
             request=request,
             queryset=(self.get_queryset()),
-            on_results=lambda cycles: CycleSerializer(cycles, many=True, fields=self.fields, expand=self.expand).data,
+            on_results=lambda cycles: CycleSerializer(
+                cycles, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
+            ).data,
         )
 
     @cycle_docs(
@@ -805,7 +798,7 @@ class CycleArchiveUnarchiveAPIEndpoint(BaseAPIView):
         Only cycles that have ended can be archived.
         """
         cycle = Cycle.objects.get(pk=cycle_id, project_id=project_id, workspace__slug=slug)
-        if cycle.end_date >= timezone.now():
+        if cycle.end_date is None or cycle.end_date >= timezone.now():
             return Response(
                 {"error": "Only completed cycles can be archived"},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -932,10 +925,17 @@ class CycleIssueListCreateAPIEndpoint(BaseAPIView):
             )
         )
 
+        # Restricted guests (GUEST role, guest_view_all_features disabled) may
+        # only see work items they created -- mirrors IssueDetailEndpoint.get.
+        if is_restricted_guest(request.user.id, project_id, slug):
+            issues = issues.filter(created_by=request.user)
+
         return self.paginate(
             request=request,
             queryset=(issues),
-            on_results=lambda issues: IssueSerializer(issues, many=True, fields=self.fields, expand=self.expand).data,
+            on_results=lambda issues: IssueSerializer(
+                issues, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
+            ).data,
         )
 
     @cycle_docs(
@@ -980,8 +980,15 @@ class CycleIssueListCreateAPIEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Get all CycleWorkItems already created
-        cycle_issues = list(CycleIssue.objects.filter(~Q(cycle_id=cycle_id), issue_id__in=issues))
+        # Get all CycleWorkItems already created, scoped to the URL workspace + project
+        cycle_issues = list(
+            CycleIssue.objects.filter(
+                ~Q(cycle_id=cycle_id),
+                issue_id__in=issues,
+                workspace__slug=slug,
+                project_id=project_id,
+            )
+        )
         existing_issues = [
             str(cycle_issue.issue_id) for cycle_issue in cycle_issues if str(cycle_issue.issue_id) in issues
         ]
@@ -1114,13 +1121,19 @@ class CycleIssueDetailAPIEndpoint(BaseAPIView):
         Retrieve details of a specific cycle work item.
         Returns paginated results with work item details, assignees, and labels.
         """
+        issue = Issue.objects.get(workspace__slug=slug, project_id=project_id, pk=issue_id)
+        if guest_cannot_view_issue(request.user.id, issue, slug):
+            raise Issue.DoesNotExist()
+
         cycle_issue = CycleIssue.objects.get(
             workspace__slug=slug,
             project_id=project_id,
             cycle_id=cycle_id,
             issue_id=issue_id,
         )
-        serializer = CycleIssueSerializer(cycle_issue, fields=self.fields, expand=self.expand)
+        serializer = CycleIssueSerializer(
+            cycle_issue, fields=self.fields, expand=self.expand, context={"request": self.request}
+        )
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @cycle_docs(

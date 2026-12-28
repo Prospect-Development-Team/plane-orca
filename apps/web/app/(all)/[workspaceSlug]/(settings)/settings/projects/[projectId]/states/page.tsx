@@ -6,22 +6,24 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { observer } from "mobx-react";
-import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
+import { EUserPermissions, EUserPermissionsLevel, SETTINGS_DOCS_URLS } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import { AlertTriangle } from "lucide-react";
+import { Banner } from "@makeplane/propel/components/banner";
 // components
 import { NotAuthorizedView } from "@/components/auth-screens/not-authorized-view";
 import { PageHead } from "@/components/core/page-title";
 import { ProjectStateRoot, GroupList } from "@/components/project-states";
+import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 import { SettingsContentWrapper } from "@/components/settings/content-wrapper";
 import { SettingsHeading } from "@/components/settings/heading";
-import { ToggleSwitch, AlertModalCore } from "@plane/ui";
+import { Switch } from "@makeplane/propel/components/switch";
+import { ConfirmDialog } from "@plane/blocks/dialog";
 // hook
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useCustomProjectState } from "@/hooks/store/use-custom-project-state";
 import { useProjectState } from "@/hooks/store/use-project-state";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { setToast } from "@plane/blocks/toast";
 // local imports
 import type { Route } from "./+types/page";
 import { StatesProjectSettingsHeader } from "./header";
@@ -77,13 +79,13 @@ function StatesSettingsPage({ params }: Route.ComponentProps) {
       // Trigger re-fetch of standard project states to update the cache
       await fetchProjectStates(workspaceSlug, projectId);
       setToast({
-        type: TOAST_TYPE.SUCCESS,
+        type: "success",
         title: "Success",
         message: `Project States feature ${nextValue ? "enabled" : "disabled"} successfully.`,
       });
     } catch (_e) {
       setToast({
-        type: TOAST_TYPE.ERROR,
+        type: "error",
         title: "Error",
         message: "Failed to update project state settings.",
       });
@@ -162,58 +164,54 @@ function StatesSettingsPage({ params }: Route.ComponentProps) {
     <SettingsContentWrapper header={<StatesProjectSettingsHeader />}>
       <PageHead title={pageTitle} />
       <div className="flex w-full flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <SettingsHeading
-            title={t("project_settings.states.heading")}
-            description={t("project_settings.states.description")}
-          />
-        </div>
+        <SettingsHeading
+          title={t("project_settings.states.heading")}
+          description={t("project_settings.states.description")}
+          docHref={SETTINGS_DOCS_URLS.states}
+        />
 
         {isWorkspaceStatesEnabled && (
-          <div className="bg-custom-background-90 flex items-center justify-between rounded-xl border border-subtle p-4">
-            <div>
-              <h4 className="text-sm text-custom-text-100 font-semibold">Use Workspace Project States</h4>
-              <p className="text-xs text-custom-text-300">
-                When enabled, project-level state management is locked and controlled globally from the workspace.
-              </p>
-            </div>
-            {!loadingProperty && (
-              <ToggleSwitch
-                value={isProjectUsingWorkspaceStates}
-                onChange={handleToggle}
-                disabled={!canPerformProjectMemberActions}
-              />
-            )}
-          </div>
+          <SettingsBoxedControlItem
+            title="Use Workspace Project States"
+            description="When enabled, project-level state management is locked and controlled globally from the workspace."
+            control={
+              !loadingProperty && (
+                <Switch
+                  size="md"
+                  checked={isProjectUsingWorkspaceStates}
+                  onCheckedChange={handleToggle}
+                  disabled={!canPerformProjectMemberActions}
+                  aria-label="Use Workspace Project States"
+                />
+              )
+            }
+          />
         )}
 
-        <div className={isLocalEditDisabled ? "opacity-60" : ""}>
+        <div>
           {isLocalEditDisabled ? (
-            <>
-              <div className="bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-sm mb-6 flex items-start gap-2.5 rounded-md p-3">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-semibold">Workspace Project States Active</span>
-                  <span className="text-xs opacity-90">
-                    This project is currently using workspace-level project states. Editing is disabled. Turn off the
-                    toggle above to customize states locally.
-                  </span>
-                </div>
-              </div>
-              <GroupList
-                groupedStates={workspaceGroupedStates}
-                stateOperationsCallbacks={dummyStateOperationsCallbacks as any}
-                isEditable={false}
-                shouldTrackEvents={false}
+            <div className="flex flex-col gap-6">
+              <Banner
+                placement="inline"
+                variant="warning"
+                title="Workspace Project States Active"
+                description="This project is currently using workspace-level project states. Editing is disabled. Turn off the toggle above to customize states locally."
               />
-            </>
+              <div className="opacity-60">
+                <GroupList
+                  groupedStates={workspaceGroupedStates}
+                  stateOperationsCallbacks={dummyStateOperationsCallbacks as any}
+                  isEditable={false}
+                />
+              </div>
+            </div>
           ) : (
             <ProjectStateRoot workspaceSlug={workspaceSlug} projectId={projectId} isEditableOverride={true} />
           )}
         </div>
       </div>
       {isConfirmationModalOpen && (
-        <AlertModalCore
+        <ConfirmDialog
           isOpen={isConfirmationModalOpen}
           handleClose={() => setIsConfirmationModalOpen(false)}
           handleSubmit={handleConfirmToggle}
