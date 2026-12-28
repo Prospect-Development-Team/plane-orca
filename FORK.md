@@ -4,7 +4,68 @@ This repository is a [Plane CE](https://github.com/makeplane/plane) fork tailore
 
 ---
 
-## 1. Customization Architecture Guidelines
+## 1. What We Customized
+
+Everything this fork adds to or changes in Plane. **Update this list in the same pull request** that adds, changes or removes a customization: it is what gets checked after every upstream sync.
+
+The fork is on Plane **v1.5.3**. To see every changed file, compare with it: `git diff --stat v1.5.3 main` (get the tags with `git fetch https://github.com/makeplane/plane.git --tags`).
+
+### Cycles
+
+| Feature                        | What it does                                                                                                                    | Where                                                                                                    |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------- |
+| Parallel cycles                | A project setting allows several active cycles at once and skips the date overlap check                                         | `ProjectCustomSettings.parallel_cycles`, `app/views/cycle/base.py`, project settings > Features > Cycles |
+| Start and complete by hand     | Buttons in the cycle list and sidebar, with options to move unstarted work to In Progress and mark incomplete work as Completed | `components/cycles/cycle-start-stop-modal.tsx`, `app/serializers/cycle.py`                               |
+| Auto-complete                  | A project automation ends cycles on their end date; without it a cycle stays current until someone completes it                 | `ProjectCustomSettings.cycle_auto_complete`, `components/automation/auto-cycle-complete-automation.tsx`  |
+| Completed cycles stay editable | Only archived cycles are locked, in the app and in the public API                                                               | `app/views/cycle/`, `api/views/cycle.py`, the cycle layouts in `components/issues/issue-layouts/`        |
+| Transfer work items            | Active cycles can be chosen as the target                                                                                       | `components/cycles/transfer-issues-modal.tsx`                                                            |
+| Create from the dropdown       | A new cycle can be made while choosing one, and completed cycles are listed                                                     | `components/dropdowns/cycle/`, `packages/blocks/src/property-select/`                                    |
+
+### Work items
+
+| Feature                        | What it does                                                                                                                | Where                                                                                               |
+| :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| Bulk operations                | Change state, priority, assignees, labels, cycle, modules, dates and subscription of many items, or archive and delete them | `components/issues/bulk-operations/`, `app/views/issue/bulk_operations.py`                          |
+| Conventional commit labels     | A project automation sets the label from a title prefix such as `feat:` or `fix:`, also for existing items                  | `utils/conventional_commits.py`, `components/automation/auto-conventional-commit-automation.tsx`    |
+| Default assignees              | A new item gets the assignees of your last item in that project                                                             | `app/serializers/issue.py`, `api/serializers/issue.py`                                              |
+| Copy details                   | Copies the title and the plain-text description from every work item menu                                                   | `components/issues/issue-layouts/quick-action-dropdowns/helper.tsx`, `packages/utils/src/string.ts` |
+| "Create more" keeps the values | The form stays filled in for the next work or intake item                                                                   | `components/issues/issue-modal/form.tsx`, `components/inbox/modals/create-modal/`                   |
+| Dropdown text                  | Shows "Name +2" for several members or modules                                                                              | `components/dropdowns/member/`, `packages/blocks/src/property-select/`                              |
+
+### Workspace states and labels for projects
+
+| Feature                           | What it does                                                                                                                   | Where                                                                                                                     |
+| :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| Project states and project labels | Workspace settings pages that define them once for all projects. Everyone can read them, only workspace admins can change them | `app/urls/orca.py`, `app/views/project_state.py`, `app/views/project_label.py`, `store/project/custom-project-*.store.ts` |
+| Shown and grouped                 | State and labels appear on the project cards, and projects can be grouped by label                                             | `components/project/`                                                                                                     |
+
+### Branding and privacy
+
+| Change                                                                       | Where                                                                                                      |
+| :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| Prospect Development Team badge in the sidebar in place of the edition badge | `components/workspace/edition-badge.tsx`, `apps/web/public/plane-logos/pdt-logo.svg`                       |
+| Billing page hidden                                                          | `components/settings/workspace/sidebar/`, `packages/constants/src/settings/workspace.ts`                   |
+| No telemetry, and no star, sales, forum, customer logo or legal links        | `license/models/instance.py`, `apps/web/app/root.tsx`, `apps/admin/`, `components/auth-screens/footer.tsx` |
+
+### Database
+
+All custom tables are separate from Plane's own: `ProjectCustomSettings`, `ProjectState`, `WorkspaceProjectStateSettings`, `ProjectStateProperty`, and the matching project label tables, in `db/models/project_custom_settings.py`, `project_state.py` and `project_label.py`. Their migrations are `db` 0122 to 0129 and `license` 0007; 0130 joins them with upstream's.
+
+### Operations
+
+| Part                                             | Where                                                                                                                   |
+| :----------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| Production setup for Coolify                     | [`docker-compose-orca.yml`](./docker-compose-orca.yml); settings in the [README](./README.md)                           |
+| Checks, releases and deployment                  | `.github/workflows/ci.yml`, `release.yml`, `copyright-check.yml`. Upstream's own workflows are removed and stay removed |
+| Local preview of any branch                      | [`tools/preview`](./tools/preview/README.md)                                                                            |
+| Backup, and proof that an upgrade keeps all data | [`tools/upgrade-check`](./tools/upgrade-check/README.md)                                                                |
+| Moving a workspace between Plane installations   | [`tools/migration`](./tools/migration/README.md)                                                                        |
+
+Paths starting with `components/` or `store/` are in `apps/web/`; `app/`, `api/`, `db/`, `license/` and `utils/` are in `apps/api/plane/`. The tests are `test_orca_features_app.py`, `test_cycle_write_fields_app.py` and `test_cycle_patch_completed_api.py` in `apps/api/plane/tests/contract/`, and the tests beside the dropdowns in `packages/blocks`.
+
+---
+
+## 2. Customization Architecture Guidelines
 
 ### A. Non-Destructive Branding (CSS/Asset Overrides)
 
@@ -13,7 +74,7 @@ Instead of deleting or rewriting imports in Plane's core React files:
 - **Brand Icon Components**: Main branding SVG assets are compiled as React components in:
   - `packages/blocks/src/icons/brand/plane-logo.tsx` (Contains the main logo `PlaneLogo`)
   - `packages/blocks/src/icons/brand/plane-lockup.tsx`
-    _Guidelines_: Do not edit the imports in core layouts. Instead, maintain overrides in a workspace-level folder (e.g., `.branding/`) and overwrite the files under `packages/blocks/src/icons/brand/` as part of a `prebuild` phase.
+    _Guidelines_: Do not edit the imports in core layouts. To change a logo, change the SVG inside these two files. They are still upstream's today.
 - **Public Assets & Icons**: Public files and favicons are stored in:
   - `apps/web/public/plane-logos/`
   - `apps/web/public/icons/`
@@ -23,14 +84,14 @@ Instead of deleting or rewriting imports in Plane's core React files:
 
 ### B. "Wrapper" Architecture for Extra Features (The Sidecar Approach)
 
-Rather than hacking core Django APIs or Next.js layout logic:
+Rather than hacking core Django APIs or the React Router layouts:
 
 - **UI Customization**: Keep shared components focused in `@plane/blocks` (`packages/blocks`) with unit tests beside them.
 - **External Sidecar Services**: Develop new logic (e.g., custom automation, notifications, AI schedulers) as separate microservices.
 - **API & Webhooks Integration**: Integrate sidecars with Plane strictly using Plane's REST APIs (handled via `apps/api/`) and Webhooks (configured in-app or via settings).
 - **Loose Coupling**: Keep `apps/api/plane` and `apps/web` as close to upstream as possible.
 
-#### C. Feature Toggles & Feature Deactivation
+### C. Feature Toggles & Feature Deactivation
 
 The golden rule of customizing a platform fork: **Disable, don't destroy.**
 
@@ -44,12 +105,12 @@ The golden rule of customizing a platform fork: **Disable, don't destroy.**
 Modifying core database tables directly leads to catastrophic migration conflicts during upstream syncs:
 
 - **JSON Metadata Fields**: If a core model (like `Issue` or `Workspace`) supports custom metadata/extra fields via a JSON field, utilize that first.
-- **Relational Sidecar Tables**: If schema changes are required, design a new table/model linked via a one-to-one or foreign key relation (e.g., `CustomIssueProperties` or `TeamWorkspaceSettings`) rather than modifying the core models directly.
+- **Relational Sidecar Tables**: If schema changes are required, design a new table/model linked via a one-to-one or foreign key relation (as `ProjectCustomSettings` does) rather than modifying the core models directly.
 - **Namespace Migrations**: Ensure custom Django migrations do not conflict with upstream numbering.
 
 ### E. API Endpoint Routing & Custom Namespaces
 
-- **Routing Namespace**: Register any custom Django rest-framework routes under a distinct prefix or helper router (e.g. `/api/v1/custom/...`) to avoid route collisions when upstream adds new viewsets or action endpoints.
+- **Routing Namespace**: Register custom routes in `apps/api/plane/app/urls/orca.py`, under the `orca/` prefix (`/api/orca/workspaces/...`), so they never collide with new upstream endpoints.
 
 ### F. Docker & Compose Overrides
 
@@ -57,7 +118,7 @@ Modifying core database tables directly leads to catastrophic migration conflict
 
 ---
 
-## 2. Monorepo & Tooling Standards
+## 3. Monorepo & Tooling Standards
 
 ### A. Monorepo Dependency Management (PNPM Catalogs)
 
@@ -71,7 +132,7 @@ To avoid dependency hell and package mismatches:
 All custom code must pass validation before commits or merges:
 
 - **Frontend**: Format using `oxfmt` (`pnpm fix:format`) and lint using `oxlint` with shared config (`.oxlintrc.json`). Avoid introducing lint bypasses unless strictly justified.
-- **Backend (Python)**: Format and lint using `ruff` (configured in `apps/api/pyproject.toml` with `line-length = 120` and double quotes).
+- **Backend (Python)**: Format and lint using `ruff` (configured in `apps/api/ruff.toml` with `line-length = 120` and double quotes).
 - **Token Efficiency (Agents)**: Agents must **never** run heavy validation commands (e.g. full workspace type-checks, builds, or database migrations) directly in the workspace. They must provide the commands for developers to run locally.
 
 ### C. License & Copyright Header Compliance
@@ -97,124 +158,81 @@ To maintain a clean and maintainable codebase:
 
 ---
 
-### 3. End-to-End Git, CI/CD & Deployment Workflow
+## 4. Git, Release & Deployment Workflow
 
-To maintain upstream compatibility while shipping custom features, all developers must follow this unified lifecycle:
+There is one long-lived branch, **`main`**. Merging into it deploys nothing. Production changes only when the release pull request is merged.
 
-| Lifecycle Phase          | Action / Trigger                 | Source ➡️ Target                  | Automation & Behavior                                                                                                                                               |
-| :----------------------- | :------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **1. Feature Dev**       | Developer codes locally          | `stage` ➡️ `feature/*`            | Code custom overrides/features. Maintain Conventional Commit prefixes.                                                                                              |
-| **2. Staging PR**        | Open PR targeting Staging        | `feature/*` ➡️ `stage`            | Auto-labeled `stage-pr` and gets the `basic.md` template checklist injected in 5s.                                                                                  |
-| **3. Staging Deploy**    | Merge PR into Staging            | `stage`                           | Triggers `stage.yml` CI, runs path-based matrix builds for changed folders, and redeploys Staging environment.                                                      |
-| **4. Release Candidate** | Open PR targeting Production     | `stage` ➡️ `prod`                 | Auto-labeled `release-candidate`, title set with version name, and gets `release_candidate.md` checklist in 5s.                                                     |
-| **5. Production Deploy** | Merge Release PR into Production | `prod`                            | Release Please creates the release PR; merging it triggers `prod.yml` to build images directly from `prod`, tag `:v[Version]` and `:latest`, and deploy Production. |
-| **6. Upstream Sync**     | Pull Upstream CE updates         | `upstream` ➡️ `sync/*` ➡️ `stage` | Fetch updates into mirror branch (`upstream` tracking `upstream/master`), branch off `stage` to resolve conflicts in a `sync/*` branch, and merge back.             |
+| Step           | What you do                                                                         | What happens by itself                                                                                                                      |
+| :------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1. Work**    | Branch off `main`, commit, open a pull request into `main`                          | Format, lint and license header checks                                                                                                      |
+| **2. Merge**   | Squash and merge                                                                    | The images of the changed apps are built as a check. Release Please adds the change to the open **release PR** `chore(main): release X.Y.Z` |
+| **3. Preview** | Run `main` on your computer with a copy of the production data and click through it |                                                                                                                                             |
+| **4. Release** | Merge the release PR                                                                | The version is tagged, its images are built and published, and Coolify deploys production                                                   |
 
-### Automation Details (What is Managed Automatically)
+`upstream` is an untouched copy of the official Plane code. Never commit to it.
 
-To save development time and maintain consistency, several processes are completely automated:
+### Step 1: Work on a branch
 
-| Automated Feature             | Powered By                   | Action / Trigger         | Detailed Behavior                                                                                                                                             |
-| :---------------------------- | :--------------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Changelog & Releases**      | `prod.yml` (Release Please)  | Push/merge to `prod`     | Parses conventional commits (`orca-*`), updates `CHANGELOG.md` with structured tables, bumps the package version, and drafts GitHub Releases.                 |
-| **Path-Based Building**       | `stage.yml` + `paths-filter` | PR or push to `stage`    | Analyzes changed folders and builds only the modified applications using a parallel matrix. Unchanged services are skipped.                                   |
-| **PR Labeling & Templates**   | `labeler.yml`                | Opening/synchronizing PR | Automatically labels PRs, renames RC PR titles with target version from `package.json`, and applies the correct template body.                                |
-| **Production Build & Deploy** | `prod.yml`                   | Push/merge to `prod`     | Reads release version from `package.json`, builds container artifacts directly on `prod`, tags GHCR images with `:v[Version]` and `:latest`, and pushes them. |
+```bash
+git switch main && git pull
+git switch -c feature/your-custom-feature
+```
 
----
+Keep commits small. Release Please reads the title of a squashed pull request, so give it the right prefix:
 
-### Phase 1: Local Development & Feature Branching
+| Prefix                            | Use for                                   | Next version           | Changelog section       |
+| :-------------------------------- | :---------------------------------------- | :--------------------- | :---------------------- |
+| `feat(orca):`                     | Custom features, integrations or sidecars | Minor (1.6.0 to 1.7.0) | ✨ Features             |
+| `fix(orca):`                      | Bug fixes                                 | Patch (1.6.0 to 1.6.1) | 🐛 Bug Fixes            |
+| `style(orca-ui):`, `style(orca):` | Branding, or spacing and style            | No release by itself   | 🎨 Styles & UI          |
+| `docs(orca):`                     | Documentation                             | No release by itself   | 📝 Documentation        |
+| `refactor(orca):`                 | Refactoring or cleanup                    | No release by itself   | ♻️ Refactoring          |
+| `chore(orca):`                    | Setup and dependencies                    | No release by itself   | 🔧 Chores & Maintenance |
 
-1. **Branching**: Always branch off the **`stage`** branch:
-   ```bash
-   git checkout stage
-   git pull origin stage
-   git checkout -b feature/your-custom-feature
-   ```
-2. **Commit Hygiene**: Small, isolated commits. Use correct prefixes with `orca` scoping so **Release Please** can accurately categorize your changes and trigger correct version bumps:
-   | Commit Prefix | Description | Release Please Bump | Changelog Section |
-   | :--------------------- | :----------------------------------------- | :------------------ | :---------------------- |
-   | `feat(orca): [msg]` | Custom features, integrations, or sidecars | **Minor** | Features (Orca) |
-   | `fix(orca): [msg]` | Bug fixes for custom code | **Patch** | Bug Fixes (Orca) |
-   | `style(orca-ui): [msg]`| Branding, logo, or asset overrides | **Patch** | Branding & UI (Orca) |
-   | `style(orca): [msg]` | Custom UI spacing or style improvements | _None_ | Styles (Orca) |
-   | `docs(orca): [msg]` | Documentation updates | _None_ | Documentation (Orca) |
-   | `chore(orca): [msg]` | Development setup and dependency changes | _None_ | Chores (Orca) |
-   | `refactor(orca): [msg]`| Code refactoring or cleanup | _None_ | Code Refactoring (Orca) |
+"No release by itself" means that the change waits for the next `feat` or `fix`.
 
----
+### Step 2: Open and merge the pull request
 
-### Phase 2: Pull Request to Staging (`stage-pr`)
+Give it a title with a prefix from the table and fill in the template. When the checks are green, use **Squash and merge**. Upstream syncs are the exception (see below).
 
-1. **Open the PR**: Create a PR targeting the **`stage`** branch.
-2. **PR Naming**: Give the PR a title starting with your commit prefix (e.g. `feat(orca): hide upgrade button`).
-3. **PR Description Warning**: Leave the description block empty (containing only the default warning comment) and click **"Create pull request"**.
-4. **Auto-Templating**: Within 5 seconds, a background GitHub Action (`labeler.yml`) will:
-   - Label the PR with `stage-pr`.
-   - Overwrite the description with the standard **`basic.md`** template checklist.
-5. **Fill out details**: Click "Edit" on the PR description and check off the items.
+### Step 3: Preview before a release
 
----
+```bash
+git fetch && bash tools/preview/preview.sh up origin/main <backup folder>
+```
 
-### Phase 3: Integration, CI Checks & Staging Deployment
+Open <http://localhost:8095>, look at what changed, then run `bash tools/preview/preview.sh down`. The same command shows any other branch. See [`tools/preview`](./tools/preview/README.md).
 
-Once you merge the PR into the **`stage`** branch, the **`stage.yml`** workflow triggers:
+If the release has database migrations, also run the rehearsal in [`tools/upgrade-check`](./tools/upgrade-check/README.md), and take a fresh backup just before you release.
 
-1. **Lint/Format checks**: Runs `pnpm check:format` and `pnpm check:lint` on workspace packages.
-2. **Path-Based Change Detection**: Analyzes modified paths. It skips docker compilation for any application directories (`apps/web`, `apps/api`, etc.) that were not modified.
-3. **Parallel Docker Builds**: Runs matrix builds concurrently on separate GitHub runners for modified services.
-4. **Staging Deploy**: Triggers your staging Coolify server to redeploy using the newly built images from GHCR.
+### Step 4: Release
+
+Merge the open release PR with **Squash and merge**. `release.yml` then:
+
+1. tags the version and creates the GitHub release;
+2. builds the six images from that tag and publishes them as `:latest`, `:vX.Y.Z` and `:X.Y.Z`;
+3. tells Coolify to deploy production, and waits until it has finished.
+
+To deploy a released version again, run the **Release** workflow by hand and enter its version, such as `v1.6.0`. Going back to an older version does not undo its database migrations: restore the backup as [`tools/upgrade-check`](./tools/upgrade-check/README.md) describes.
+
+**Coolify settings of the production app:** branch `main`, compose file `docker-compose-orca.yml`, `TAG` set to `latest`, and automatic deployment **off**, so only a release deploys.
 
 ---
 
-### Phase 4: Release Candidate & Production Promotion
+## 5. Upstream Syncing
 
-When staging is verified and you are ready to release to production:
+Syncs are done by hand, whenever a new official Plane version is worth taking.
 
-1. **Open the PR**: Create a PR from **`stage`** targeting the **`prod`** branch.
-2. **PR Creation**: Do **NOT** edit the title or description when creating. Just click **"Create pull request"**.
-3. **Auto-Templating & PR Naming**: The automation workflow will:
-   - Label the PR with `release-candidate`.
-   - Inspect `package.json`, read the new version number, and rename the PR title to: `orca-release: Promote Release Candidate v[Version]`.
-   - Replace the description with the **`release_candidate.md`** QA checklist.
-4. **Verify release**: Reviewers verify staging builds, check off database migration safety, confirm production environment variables are updated, and sign off on the QA items.
-5. **Release Candidate Merge & Production Deploy**:
-   - Merging the RC PR into **`prod`** triggers the **Release Please** job in **`prod.yml`**, which opens or updates the official Release PR with the bumped `package.json` and `CHANGELOG.md`.
-   - Merging the Release PR on **`prod`** (commit `chore(prod): release ...`) triggers the **`prod.yml`** workflow:
-     - Builds all 6 container images directly from the release commit on `prod` (ensuring internal `package.json` and compiled frontend bundles match the release version).
-     - Tags container images with `:latest`, `:[Version]`, and `:v[Version]`.
-     - Appends container artifact pull commands to the GitHub Release.
-     - Triggers Coolify to deploy the production server.
-     - Merges `prod` back into `stage` to keep branches synchronized.
-
----
-
-### Phase 5: Upstream Syncing
-
-To sync new releases from official Plane CE upstream into our fork:
-
-1. Fetch upstream changes into your local mirror branch (`upstream`):
+1. Get the new version and start a branch from `main`:
    ```bash
-   git checkout upstream
-   git pull upstream master
-   git push origin upstream
+   git remote add upstream https://github.com/makeplane/plane.git # only the first time
+   git fetch upstream --tags
+   git switch main && git pull
+   git switch -c sync/upstream-vX.Y.Z
+   git merge vX.Y.Z
    ```
-2. Create a temporary sync branch off **`stage`**:
-   ```bash
-   git checkout stage
-   git pull origin stage
-   git checkout -b sync/upstream-merge-[date]
-   ```
-3. Merge the mirror branch (`upstream`) into your sync branch:
-   ```bash
-   git merge upstream
-   # Resolve any code, asset, or styling conflicts locally
-   ```
-4. Verify the build and check-in your fixes, then merge back to **`stage`**:
-   ```bash
-   # Once resolved and committed:
-   git checkout stage
-   git merge sync/upstream-merge-[date]
-   git push origin stage
-   git branch -d sync/upstream-merge-[date]
-   ```
+2. Resolve the conflicts. Keep every customization of [section 1](#1-what-we-customized), and keep upstream's workflows deleted. If both sides added migrations, add a merge migration (`makemigrations --merge`).
+3. Go through section 1 and check each customization. Run the type check, builds and API tests.
+4. Rehearse the upgrade with a backup (`tools/upgrade-check`) and look at it in a preview (`tools/preview`).
+5. Open a pull request into `main` titled `feat(orca): sync upstream vX.Y.Z`, and merge it with **Create a merge commit**. Never squash a sync: that drops upstream's history, and the next sync would bring back every conflict.
+6. Update the Plane version in section 1, and the untouched copy: `git push origin "vX.Y.Z^{commit}:refs/heads/upstream"`.

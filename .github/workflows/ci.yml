@@ -1,0 +1,172 @@
+# =============================================================================
+# CI: checks for every pull request and every merge into "main" (Plane Orca)
+# =============================================================================
+#
+#   - Pull request: format and lint checks for the changed code.
+#   - Merge into "main": the same checks, then the images of the changed apps are built.
+#
+# Nothing is published or deployed here; release.yml does that. To look at a change, run
+# it on your own PC with tools/preview.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Check Code Changes
+    # A release only changes the version and the changelog; release.yml builds it.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') && !startsWith(github.event.head_commit.message, 'chore(main)') && !contains(github.event.head_commit.message, '/release-please--') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      admin: ${{ steps.filter.outputs.admin }}
+      space: ${{ steps.filter.outputs.space }}
+      api: ${{ steps.filter.outputs.api }}
+      live: ${{ steps.filter.outputs.live }}
+      proxy: ${{ steps.filter.outputs.proxy }}
+      code_changes: ${{ steps.filter.outputs.code_changes }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Filter Changed Paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            web:
+              - 'apps/web/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            admin:
+              - 'apps/admin/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            space:
+              - 'apps/space/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            api:
+              - 'apps/api/**'
+              - '.github/workflows/ci.yml'
+            live:
+              - 'apps/live/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+            proxy:
+              - 'apps/proxy/**'
+              - '.github/workflows/ci.yml'
+            code_changes:
+              - 'apps/web/**'
+              - 'apps/admin/**'
+              - 'apps/space/**'
+              - 'apps/live/**'
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/ci.yml'
+
+  ci:
+    name: Code Quality Checks (CI)
+    needs: changes
+    if: ${{ needs.changes.outputs.code_changes == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Run Format and Lint Checks
+        run: |
+          pnpm check:format
+          pnpm check:lint
+
+  build:
+    name: Build ${{ matrix.service }}
+    needs: [ci, changes]
+    # Proves that the images build. The release build reuses this cache.
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: web
+            context: .
+            file: ./apps/web/Dockerfile.web
+          - service: api
+            context: ./apps/api
+            file: ./apps/api/Dockerfile.api
+          - service: space
+            context: .
+            file: ./apps/space/Dockerfile.space
+          - service: admin
+            context: .
+            file: ./apps/admin/Dockerfile.admin
+          - service: live
+            context: .
+            file: ./apps/live/Dockerfile.live
+          - service: proxy
+            context: ./apps/proxy
+            file: ./apps/proxy/Dockerfile.ce
+    steps:
+      - name: Checkout Code
+        if: ${{ needs.changes.outputs[matrix.service] == 'true' }}
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        if: ${{ needs.changes.outputs[matrix.service] == 'true' }}
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build ${{ matrix.service }}
+        if: ${{ needs.changes.outputs[matrix.service] == 'true' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

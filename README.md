@@ -9,7 +9,7 @@ Plane Orca enhances official Plane Community Edition with extended workflow capa
 
 | Category               | Feature                            | Description                                                                                                                                              |
 | :--------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **🔄 Parallel Cycles** | Multi-Active Cycles                | Run multiple active cycles simultaneously in a single project with manual start, pause, and complete controls.                                           |
+| **🔄 Parallel Cycles** | Multi-Active Cycles                | Run multiple active cycles simultaneously in a single project with manual start and complete controls.                                                   |
 |                        | Auto-Complete & Transfer           | Automatically finish cycles on their end date and easily transfer unfinished work items between cycles.                                                  |
 | **🏷️ Global Taxonomy** | Shared Workspace Labels & States   | Create and maintain standardized issue states and labels at the workspace level across all team projects.                                                |
 | **⚡ Automations**     | Conventional Commits Auto-Labeling | Automatically assigns conventional labels (`feat`, `fix`, `docs`, `refactor`, `chore`, etc.) based on title prefixes, with on-activation backfill.       |
@@ -26,7 +26,7 @@ Plane Orca is pre-configured for self-hosting on low-spec VPS instances (<3GB RA
 
 #### ⚡ Quick Start (Coolify)
 
-1. **Create Application**: Add a new **Docker Compose** resource in Coolify pointing to this repository (`stage` or `prod` branch) with file path `docker-compose-orca.yml`.
+1. **Create Application**: Add a new **Docker Compose** resource in Coolify pointing to this repository (branch `main`, automatic deployment off) with file path `docker-compose-orca.yml`.
 2. **Assign Domain**: In **Domains**, route your URL (e.g. `https://plane.example.com`) to the **`proxy`** service on container port `80`.
 3. **Configure Secrets & Deploy**: Add required secrets in **Environment Variables** and click **Deploy**.
 
@@ -37,7 +37,7 @@ Plane Orca is pre-configured for self-hosting on low-spec VPS instances (<3GB RA
 
 | Variable                    | Description                                                           | Default          |
 | :-------------------------- | :-------------------------------------------------------------------- | :--------------- |
-| `TAG`                       | Image version to run, e.g. `v1.5.0`; `stage` for the staging images   | `latest`         |
+| `TAG`                       | Image version to run, e.g. `v1.6.0`                                   | `latest`         |
 | `GUNICORN_WORKERS`          | API processes (about 150 MB each)                                     | `2`              |
 | `WORKER_CONCURRENCY`        | Background jobs run at the same time (about 80 MB each)               | `2`              |
 | `FILE_SIZE_LIMIT`           | Largest upload in bytes                                               | `5242880` (5 MB) |
@@ -50,12 +50,12 @@ Coolify generates the keys, passwords and the public address itself (the `SERVIC
 
 ### 🚀 Fork Workflow & Git Strategy
 
-| Branch      | Purpose                                                                                             | Source Branch          | Merge Target       | Environment                       |
-| :---------- | :-------------------------------------------------------------------------------------------------- | :--------------------- | :----------------- | :-------------------------------- |
-| `upstream`  | **Upstream Mirror**: Tracks unmodified official Plane CE releases (`master` branch).                | _None (upstream sync)_ | _None (read-only)_ | N/A                               |
-| `stage`     | **Staging/Integration**: Custom features, branding, and configs are integrated here.                | `stage`                | `stage`            | Staging / QA                      |
-| `prod`      | **Production Releases**: Deployed directly to our self-hosted Plane instance for team-internal use. | `stage`                | `prod`             | Production (Internal Self-Hosted) |
-| `feature/*` | **Feature Development**: Working branches for custom tasks and fixes.                               | `stage`                | `stage`            | Local Dev / Preview               |
+1. **Work** on a branch off `main` and open a pull request into `main`.
+2. **Merge** it: nothing is deployed, the change is added to the open release PR.
+3. **Preview** `main` on your computer with [`tools/preview`](./tools/preview/README.md), if you like with a copy of the production data.
+4. **Release** by merging the release PR: this publishes the images and deploys production.
+
+New versions of Plane are merged by hand. [FORK.md](./FORK.md) has the details, and lists everything this fork changes.
 
 - **Development Rules**: Please read and follow [FORK.md](./FORK.md) and [AGENTS.md](./AGENTS.md) closely.
   - Use the conventional commit format: `feat(orca):`, `fix(orca):`, `style(orca-ui):`, `style(orca):`, `docs(orca):`, `chore(orca):`, or `refactor(orca):`.

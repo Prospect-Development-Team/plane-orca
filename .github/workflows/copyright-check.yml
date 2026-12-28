@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - stage
+      - main
     paths:
       - '**.py'
       - '**.ts'
       - '**.tsx'
   pull_request:
     branches:
-      - stage
+      - main
     paths:
       - '**.py'
       - '**.ts'

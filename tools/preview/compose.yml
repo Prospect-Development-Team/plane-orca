@@ -1,0 +1,35 @@
+# Laid over docker-compose-orca.yml by preview.sh: the production setup, shut off from the internet
+# and reachable from this computer only.
+x-app: &app
+  container_name: !reset null
+  pull_policy: never
+
+services:
+  web: *app
+  admin: *app
+  space: *app
+  api: *app
+  worker: *app
+  migrator: *app
+  live: *app
+  beat-worker:
+    <<: *app
+    profiles: [never] # No scheduled jobs: they would archive work items and clean up the copy.
+  plane-db:
+    container_name: !reset null
+  plane-redis:
+    container_name: !reset null
+  plane-mq:
+    container_name: !reset null
+  plane-minio:
+    container_name: !reset null
+  proxy:
+    <<: *app
+    networks: [default, outside]
+    ports:
+      - "127.0.0.1:${PREVIEW_PORT:-8095}:80"
+
+networks:
+  default:
+    internal: true # No emails, webhooks or other calls to the outside.
+  outside: {}
