@@ -8,12 +8,12 @@ import { observer } from "mobx-react";
 import { useForm } from "react-hook-form";
 
 // plane imports
-import { Button } from "@plane/propel/button";
-import { TOAST_TYPE, setToast } from "@plane/propel/toast";
+import { Button } from "@makeplane/propel/components/button";
+import { InputField } from "@makeplane/propel/components/input-field";
 import type { IInstance, IInstanceAdmin } from "@plane/types";
-import { Input } from "@plane/ui";
 // components
 import { ControllerInput } from "@/components/common/controller-input";
+import { setToast } from "@plane/blocks/toast";
 // hooks
 import { useInstance } from "@/hooks/store";
 
@@ -31,7 +31,8 @@ export const GeneralConfigurationForm = observer(function GeneralConfigurationFo
   const {
     handleSubmit,
     control,
-    formState: { errors, isSubmitting },
+    reset,
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<Partial<IInstance>>({
     defaultValues: {
       instance_name: instance?.instance_name,
@@ -42,21 +43,24 @@ export const GeneralConfigurationForm = observer(function GeneralConfigurationFo
   const onSubmit = async (formData: Partial<IInstance>) => {
     const payload: Partial<IInstance> = { ...formData };
 
-    await updateInstanceInfo(payload)
-      .then(() =>
-        setToast({
-          type: TOAST_TYPE.SUCCESS,
-          title: "Success",
-          message: "Settings updated successfully",
-        })
-      )
-      .catch((err) => console.error(err));
+    try {
+      await updateInstanceInfo(payload);
+      // the saved values become the new baseline, so Save disables again until the next edit
+      reset(formData);
+      setToast({
+        type: "success",
+        title: "Success",
+        message: "Settings updated successfully",
+      });
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <div className="text-16 font-medium text-primary">Instance details</div>
+        <div className="text-body-md-medium text-primary">Instance details</div>
         <div className="grid-col grid w-full grid-cols-1 items-center justify-between gap-8 md:grid-cols-2 lg:grid-cols-3">
           <ControllerInput
             key="instance_name"
@@ -69,45 +73,44 @@ export const GeneralConfigurationForm = observer(function GeneralConfigurationFo
             required
           />
 
-          <div className="flex flex-col gap-1">
-            <h4 className="text-13 text-tertiary">Email</h4>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={instanceAdmins[0]?.user_detail?.email ?? ""}
-              placeholder="Admin email"
-              className="w-full cursor-not-allowed !text-placeholder"
-              autoComplete="on"
-              disabled
-            />
-          </div>
+          <InputField
+            id="email"
+            name="email"
+            type="email"
+            size="lg"
+            orientation="vertical"
+            label="Email"
+            value={instanceAdmins[0]?.user_detail?.email ?? ""}
+            placeholder="Admin email"
+            autoComplete="on"
+            disabled
+          />
 
-          <div className="flex flex-col gap-1">
-            <h4 className="text-13 text-tertiary">Instance ID</h4>
-            <Input
-              id="instance_id"
-              name="instance_id"
-              type="text"
-              value={instance.instance_id}
-              className="w-full cursor-not-allowed rounded-md font-medium !text-placeholder"
-              disabled
-            />
-          </div>
+          <InputField
+            id="instance_id"
+            name="instance_id"
+            type="text"
+            size="lg"
+            orientation="vertical"
+            label="Instance ID"
+            value={instance.instance_id}
+            disabled
+          />
         </div>
       </div>
 
       <div>
         <Button
           variant="primary"
-          size="lg"
+          size="md"
+          stretch="auto"
           onClick={() => {
             void handleSubmit(onSubmit)();
           }}
           loading={isSubmitting}
-        >
-          {isSubmitting ? "Saving" : "Save changes"}
-        </Button>
+          disabled={!isDirty}
+          label={isSubmitting ? "Saving" : "Save changes"}
+        />
       </div>
     </div>
   );

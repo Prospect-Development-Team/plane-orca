@@ -94,6 +94,25 @@ export const getFirstCharacters = (str: string) => {
   }
 };
 
+const PARENTHETICAL_TOKEN_RE = /^\(.*\)$/;
+
+/**
+ * Name to feed Avatar `alt` (and therefore Propel's derived initials). Drops standalone
+ * parenthetical tokens such as "(you)" so they are not treated as a last name ("S(").
+ *
+ * @example
+ * getAvatarName("sibira.gopal (you)") // "sibira.gopal"
+ * getAvatarName("Jane Doe") // "Jane Doe"
+ */
+export const getAvatarName = (label: string | null | undefined): string => {
+  if (!label) return "";
+  return label
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 0 && !PARENTHETICAL_TOKEN_RE.test(token))
+    .join(" ");
+};
+
 /**
  * @description Formats number count, showing "99+" for numbers over 99
  * @param {number} number - Number to format
@@ -508,3 +527,11 @@ export const joinUrlPath = (...segments: string[]): string => {
     return pathParts.length > 0 ? `/${pathParts.join("/")}` : "";
   }
 };
+
+/**
+ * Formats the instance version as the Docker tag it came from. register_instance stores a release tag
+ * "v1.5.3" as "1.5.3" and keeps other tags ("latest", "preview") as they are.
+ * @example formatInstanceVersion("1.5.3") // "v1.5.3"
+ * @example formatInstanceVersion("preview") // "preview"
+ */
+export const formatInstanceVersion = (version: string): string => (/^\d/.test(version) ? `v${version}` : version);

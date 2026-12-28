@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # See the LICENSE file for details.
 
+# Django imports
+from django.utils import timezone
+
 # Third party imports
 from rest_framework import serializers
 
@@ -37,6 +40,23 @@ class CycleWriteSerializer(BaseSerializer):
                 date=str(data.get("end_date", None).date()),
                 project_id=project_id,
             )
+        # Custom Override: a date sent on its own (cycle started or completed by hand) is a day in the
+        # project's timezone too.
+        elif data.get("start_date") is not None or data.get("end_date") is not None:
+            field = "start_date" if data.get("start_date") is not None else "end_date"
+            data[field] = convert_to_utc(
+                date=str(data[field].date()),
+                project_id=(
+                    self.initial_data.get("project_id", None)
+                    or (self.instance and self.instance.project_id)
+                    or self.context.get("project_id", None)
+                ),
+                is_start_date=field == "start_date",
+            )
+
+        # Custom Override: completing by hand ends the cycle now, not at the end of the day
+        if data.get("end_date") is not None and self.initial_data.get("manually_completed") in [True, "true", "True"]:
+            data["end_date"] = timezone.now()
 
         # Custom Override: If cycle_auto_complete is disabled, handle manual cycle completion
         if "end_date" in data:
@@ -51,7 +71,6 @@ class CycleWriteSerializer(BaseSerializer):
             cycle_auto_complete = custom_settings.cycle_auto_complete if custom_settings else False
             
             if not cycle_auto_complete:
-                from django.utils import timezone
                 now = timezone.now()
                 view_props = data.get("view_props") or (self.instance.view_props if self.instance else {}) or {}
                 view_props = dict(view_props)
@@ -74,7 +93,18 @@ class CycleWriteSerializer(BaseSerializer):
     class Meta:
         model = Cycle
         fields = "__all__"
-        read_only_fields = ["workspace", "project", "owned_by", "archived_at"]
+        # Audit fields are set server-side by BaseModel.save().
+        read_only_fields = [
+            "workspace",
+            "project",
+            "owned_by",
+            "archived_at",
+            "created_by",
+            "updated_by",
+            # Deleting a cycle is admin / creator only, and the snapshot is computed server-side
+            "deleted_at",
+            "progress_snapshot",
+        ]
 
 
 class CycleSerializer(BaseSerializer):

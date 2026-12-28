@@ -3,11 +3,11 @@
 # See the LICENSE file for details.
 
 from rest_framework import status
-from rest_framework.response import Response
 from rest_framework.permissions import SAFE_METHODS
+from rest_framework.response import Response
 
 from plane.db.models import Workspace, Project, ProjectState, WorkspaceProjectStateSettings, ProjectStateProperty, DEFAULT_PROJECT_STATES
-from plane.app.permissions import WorkSpaceAdminPermission, WorkspaceEntityPermission, ProjectBasePermission
+from plane.app.permissions import WorkspaceOwnerPermission, WorkspaceEntityPermission, ProjectBasePermission
 from plane.app.serializers import (
     ProjectStateSerializer,
     WorkspaceProjectStateSettingsSerializer,
@@ -17,7 +17,12 @@ from .base import BaseAPIView, BaseViewSet
 
 
 class WorkspaceProjectStateSettingsEndpoint(BaseAPIView):
-    permission_classes = [WorkSpaceAdminPermission]
+    def get_permissions(self):
+        """Every member reads the settings (the project cards need them); only admins change them."""
+        self.permission_classes = (
+            [WorkspaceEntityPermission] if self.request.method in SAFE_METHODS else [WorkspaceOwnerPermission]
+        )
+        return super().get_permissions()
 
     def get(self, request, slug):
         workspace = Workspace.objects.get(slug=slug)
@@ -152,10 +157,10 @@ class ProjectStateViewSet(BaseViewSet):
     model = ProjectState
 
     def get_permissions(self):
-        if self.request.method in SAFE_METHODS:
+        if getattr(self, "action", None) in ("list", "retrieve", "metadata"):
             self.permission_classes = [WorkspaceEntityPermission]
         else:
-            self.permission_classes = [WorkSpaceAdminPermission]
+            self.permission_classes = [WorkspaceOwnerPermission]
         return super().get_permissions()
 
     def get_queryset(self):

@@ -1,0 +1,9 @@
+# Latest migration of every Plane app. `python manage.py makemigrations` rewrites
+# this file; never edit it by hand.
+#
+# A merge conflict here means another PR added a migration to the same app first:
+# merge preview, delete your migration, and run makemigrations again.
+
+db: 0130_merge_upstream_v1_5_3
+
+license: 0007_alter_instance_is_telemetry_enabled

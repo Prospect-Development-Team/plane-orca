@@ -14,6 +14,7 @@ from django.db.models import Max
 from plane.app.serializers.workspace import WorkspaceLiteSerializer
 from plane.app.serializers.user import UserLiteSerializer, UserAdminLiteSerializer
 from plane.db.models import (
+    FileAsset,
     Project,
     ProjectMember,
     ProjectMemberInvite,
@@ -21,10 +22,34 @@ from plane.db.models import (
     DeployBoard,
     ProjectPublicMember,
     IssueSequence,
+    WorkspaceMember,
 )
 from plane.utils.content_validator import (
     validate_html_content,
 )
+
+
+def add_custom_settings(serializer, instance, data):
+    """
+    Custom override:
+    Add the project's `ProjectCustomSettings` values to its representation. Honours the serializer's
+    field selection, so a caller that asked for other fields gets neither the values nor the query.
+    """
+    defaults = {
+        "parallel_cycles": instance.cycle_view,
+        "cycle_auto_complete": False,
+        "auto_conventional_commit_labels": False,
+    }
+    # `DynamicBaseSerializer` keeps every field in `fields` and lists the requested ones separately.
+    requested = getattr(serializer, "_output_fields", None)
+    names = [
+        name for name in defaults if name in serializer.fields and (requested is None or name in requested)
+    ]
+    if names:
+        custom_settings = getattr(instance, "custom_settings", None)
+        for name in names:
+            data[name] = defaults[name] if custom_settings is None else getattr(custom_settings, name)
+    return data
 
 
 class ProjectSerializer(BaseSerializer):
@@ -38,34 +63,22 @@ class ProjectSerializer(BaseSerializer):
     class Meta:
         model = Project
         fields = "__all__"
-        read_only_fields = ["workspace", "deleted_at"]
+        # Audit fields are set server-side by BaseModel.save().
+        read_only_fields = ["workspace", "deleted_at", "created_by", "updated_by"]
+
+    def validate_estimate(self, value):
+        # Only this project's own estimate (or null) can be linked
+        if value is not None and (self.instance is None or value.project_id != self.instance.id):
+            raise serializers.ValidationError("Invalid estimate.")
+        return value
 
     def to_representation(self, instance):
         """
         Custom override:
-        Incorporate `parallel_cycles`, `cycle_auto_complete`, and `auto_conventional_commit_labels` settings in the project representation.
+        Include the custom project settings.
         """
         data = super().to_representation(instance)
-        custom_settings = getattr(instance, "custom_settings", None)
-        parallel = (
-            custom_settings.parallel_cycles
-            if custom_settings is not None
-            else instance.cycle_view
-        )
-        auto_complete = (
-            custom_settings.cycle_auto_complete
-            if custom_settings is not None
-            else False
-        )
-        auto_conventional = (
-            custom_settings.auto_conventional_commit_labels
-            if custom_settings is not None
-            else False
-        )
-        data["parallel_cycles"] = parallel
-        data["cycle_auto_complete"] = auto_complete
-        data["auto_conventional_commit_labels"] = auto_conventional
-        return data
+        return add_custom_settings(self, instance, data)
 
     def validate_name(self, name):
         project_id = self.instance.id if self.instance else None
@@ -85,6 +98,16 @@ class ProjectSerializer(BaseSerializer):
             )
 
         return name
+
+    def validate_cover_image_asset(self, value):
+        # Only this project's own cover asset (or null) can be linked
+        if value is not None and (
+            self.instance is None
+            or value.project_id != self.instance.id
+            or value.entity_type != FileAsset.EntityTypeContext.PROJECT_COVER
+        ):
+            raise serializers.ValidationError("Invalid asset.")
+        return value
 
     def validate_identifier(self, identifier):
         project_id = self.instance.id if self.instance else None
@@ -106,6 +129,17 @@ class ProjectSerializer(BaseSerializer):
         return identifier
 
     def validate(self, data):
+        # project_lead / default_assignee must be active members of the workspace
+        for field in ("project_lead", "default_assignee"):
+            user = data.get(field)
+            # an unchanged assignment may be resent after the user left the workspace
+            if user is not None and self.instance and getattr(self.instance, f"{field}_id") == user.pk:
+                continue
+            if user is not None and not WorkspaceMember.objects.filter(
+                workspace_id=self.context["workspace_id"], member=user, is_active=True
+            ).exists():
+                raise serializers.ValidationError({field: "The provided user is not a member of this workspace."})
+
         # Validate description content for security
         if "description_html" in data and data["description_html"]:
             is_valid, error_msg, sanitized_html = validate_html_content(str(data["description_html"]))
@@ -222,29 +256,10 @@ class ProjectListSerializer(DynamicBaseSerializer):
     def to_representation(self, instance):
         """
         Custom override:
-        Incorporate `parallel_cycles`, `cycle_auto_complete`, and `auto_conventional_commit_labels` settings in the project representation.
+        Include the custom project settings.
         """
         data = super().to_representation(instance)
-        custom_settings = getattr(instance, "custom_settings", None)
-        parallel = (
-            custom_settings.parallel_cycles
-            if custom_settings is not None
-            else instance.cycle_view
-        )
-        auto_complete = (
-            custom_settings.cycle_auto_complete
-            if custom_settings is not None
-            else False
-        )
-        auto_conventional = (
-            custom_settings.auto_conventional_commit_labels
-            if custom_settings is not None
-            else False
-        )
-        data["parallel_cycles"] = parallel
-        data["cycle_auto_complete"] = auto_complete
-        data["auto_conventional_commit_labels"] = auto_conventional
-        return data
+        return add_custom_settings(self, instance, data)
 
 
 class ProjectDetailSerializer(BaseSerializer):
@@ -267,29 +282,10 @@ class ProjectDetailSerializer(BaseSerializer):
     def to_representation(self, instance):
         """
         Custom override:
-        Incorporate `parallel_cycles`, `cycle_auto_complete`, and `auto_conventional_commit_labels` settings in the project detail representation.
+        Include the custom project settings.
         """
         data = super().to_representation(instance)
-        custom_settings = getattr(instance, "custom_settings", None)
-        parallel = (
-            custom_settings.parallel_cycles
-            if custom_settings is not None
-            else instance.cycle_view
-        )
-        auto_complete = (
-            custom_settings.cycle_auto_complete
-            if custom_settings is not None
-            else False
-        )
-        auto_conventional = (
-            custom_settings.auto_conventional_commit_labels
-            if custom_settings is not None
-            else False
-        )
-        data["parallel_cycles"] = parallel
-        data["cycle_auto_complete"] = auto_complete
-        data["auto_conventional_commit_labels"] = auto_conventional
-        return data
+        return add_custom_settings(self, instance, data)
 
     def update(self, instance, validated_data):
         """
@@ -329,6 +325,7 @@ class ProjectMemberSerializer(BaseSerializer):
     class Meta:
         model = ProjectMember
         fields = "__all__"
+        read_only_fields = ["deleted_at", "created_by", "updated_by"]
 
 
 class ProjectMemberPreferenceSerializer(BaseSerializer):
@@ -419,7 +416,14 @@ class DeployBoardSerializer(BaseSerializer):
     class Meta:
         model = DeployBoard
         fields = "__all__"
-        read_only_fields = ["workspace", "project", "anchor"]
+        # The published entity is fixed when the board is created from the URL project.
+        read_only_fields = ["workspace", "project", "anchor", "entity_identifier", "entity_name"]
+
+    def validate_intake(self, intake):
+        # A board can only publish an intake from its own project.
+        if intake and intake.project_id != getattr(self.instance, "project_id", None):
+            raise serializers.ValidationError("Intake is not valid please pass a valid intake")
+        return intake
 
 
 class ProjectPublicMemberSerializer(BaseSerializer):

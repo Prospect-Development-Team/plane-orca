@@ -271,6 +271,9 @@ jobs:
           file: ${{ matrix.file }}
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}:stage
+          # Shown as the instance version; only the API image reads it.
+          build-args: |
+            APP_VERSION=stage
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
